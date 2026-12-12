@@ -6,7 +6,7 @@ data/desc-h5-dump.json from the upstream file (code/desc_data.py).
 Paper: pdfTeX (TeX Live 2026); latexmk -pdf manuscript.tex; no BibTeX.
 Release replay (12 December 2026): CPython 3.14.7, macOS on Apple silicon, Apple clang 21, one thread; all eight proof outputs
 byte-identical; both floating-point logs byte-identical (REPLAY_RECEIPT.md).
-CI: GitHub runner ubuntu-24.04, CPython 3.14, the pinned packages installed with pip, the runner's clang++.
+CI: GitHub runner ubuntu-24.04, CPython 3.14.7 (the version named in the first line of the recorded proof logs), the pinned packages installed with pip, the runner's clang++.
   code/replay.sh with FLOAT_CHECKS=0 must exit 0; it compares the eight proof outputs byte for byte with the record.
   ax_independent.py and ax_columns.py are floating-point evidence, not proofs; their logs must match logs/ exactly or have the
   same lines and text with every printed number within one unit of its last printed digit. The CI log states which.
