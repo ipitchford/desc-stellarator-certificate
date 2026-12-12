@@ -1,0 +1,31 @@
+R at most 210814116386082e-14
+Z at most 22382846320021e-14
+A at most 33820544771678e-14
+B at most 25482005368186e-14
+C at most 30946081111756e-14
+D at most 21129246270516e-14
+E at most 45626528847096e-14
+F at most 1403741350e-14
+Lt at most 36265300151958e-14
+Lp at most 75023937059429e-14
+R-2 at most 68442463134729e-14
+J-.1 at most 3558368379750e-14
+J at most 13391013039867e-14
+loss Re J .10 at most 2933969117049e-14
+mean U minus .6 at most 4183710466798e-14
+iota moment at most 3180497e-14
+true reconstructed iota minus trial at most 5698152e-14
+strip X at most 1503376046937311e-14
+strip horizontal field at most 1484236688308975e-14
+dx at most 3453425428e-14
+dy at most 1962884983e-14
+mu_dp at most 60818190e-14
+er at most 421713828e-14
+ez at most 245681081e-14
+ep at most 287939122e-14
+B common position at most 8797353343e-14
+all assertions passed
+error of iota slope versus trial at most 511651731140e-14
+distance of matched points at most 5955526747e-14
+field distance at matched points at most 16716901657e-14
+slope and matched bounds passed

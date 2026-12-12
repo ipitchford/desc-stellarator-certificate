@@ -1,0 +1,56 @@
+name: verify
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+      MPLBACKEND: "Agg"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Digests
+        run: sha256sum -c SHA256SUMS
+      - name: Install the pinned packages
+        run: python -m pip install --disable-pip-version-check -r code/requirements.txt
+      - name: Proof replay (eight outputs compared byte for byte)
+        run: PYTHON=python CXX=clang++ THREADS=4 FLOAT_CHECKS=0 bash code/replay.sh
+      - name: Floating-point checks (exact, or within the tolerance declared in ENVIRONMENT.txt)
+        run: |
+          mkdir "$RUNNER_TEMP/float"
+          python code/ax_independent.py > "$RUNNER_TEMP/float/ax_independent.log"
+          python code/ax_columns.py data/desc-h5-dump.json 64 > "$RUNNER_TEMP/float/ax_columns.log"
+          python -I -B - "$RUNNER_TEMP/float" logs ax_independent.log ax_columns.log <<'EOF'
+          import re, sys
+          from pathlib import Path
+          out, ev = Path(sys.argv[1]), Path(sys.argv[2])
+          NUM = re.compile(r'[-+]?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][-+]?\d+)?')
+          def unit(t):
+              m = re.fullmatch(r'[-+]?\d*(?:\.(\d*))?(?:[eE]([-+]?\d+))?', t)
+              return 10.0 ** (int(m.group(2) or 0) - len(m.group(1) or ''))
+          bad = 0
+          for s in sys.argv[3:]:
+              a, b = (ev / s).read_text().splitlines(), (out / s).read_text().splitlines()
+              if a == b:
+                  print(s, 'matches exactly'); continue
+              ok = len(a) == len(b)
+              for x, y in zip(a, b):
+                  if x == y: continue
+                  tx, ty = NUM.findall(x), NUM.findall(y)
+                  ok = ok and NUM.sub('#', x) == NUM.sub('#', y) and len(tx) == len(ty) and all(
+                      u == v if not re.search('[.eE]', u) else abs(float(u) - float(v)) <= 1.0001 * unit(u) for u, v in zip(tx, ty))
+              print(s, 'equal within the declared tolerance' if ok else 'DIFFERS beyond the declared tolerance'); bad += not ok
+          sys.exit(1 if bad else 0)
+          EOF

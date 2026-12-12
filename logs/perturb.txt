@@ -1,0 +1,6 @@
+0 0 0 0 0 -> position um, field uT, pressure microPa: 65 180 10
+0 0 0 100 0 -> position um, field uT, pressure microPa: 65 399 10
+0 0 0 0 100 -> position um, field uT, pressure microPa: 65 180 100000010
+1/100000 1/100000 1/100000 10 10 -> position um, field uT, pressure microPa: 75 1166 10000010
+1/10000 1/10000 1/10000 100 100 -> position um, field uT, pressure microPa: 165 10122 100000010
+1/1000 1/1000 1/1000 1000 1000 -> position um, field uT, pressure microPa: 1065 109039 1000000010

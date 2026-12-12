@@ -1,0 +1,21 @@
+surface and auxiliary profile bounds passed
+R 0 sum bounds at widths 0, .1 (real change, imaginary), .25 (real change, imaginary, total)
+2340908 4072 53266 26344 137408 2504660 
+Z 0 sum bounds at widths 0, .1 (real change, imaginary), .25 (real change, imaginary, total)
+221555 1405 23577 8935 59939 290429 
+R 1 sum bounds at widths 0, .1 (real change, imaginary), .25 (real change, imaginary, total)
+728492 11919 106974 79512 285972 1093975 
+Z 1 sum bounds at widths 0, .1 (real change, imaginary), .25 (real change, imaginary, total)
+252547 2494 30740 16253 79752 348551 
+R 2 sum bounds at widths 0, .1 (real change, imaginary), .25 (real change, imaginary, total)
+529607 9296 81964 62179 219680 811465 
+Z 2 sum bounds at widths 0, .1 (real change, imaginary), .25 (real change, imaginary, total)
+235040 2225 28194 14478 73001 322517 
+R 3 sum bounds at widths 0, .1 (real change, imaginary), .25 (real change, imaginary, total)
+888068 12656 127562 83904 336828 1308799 
+Z 3 sum bounds at widths 0, .1 (real change, imaginary), .25 (real change, imaginary, total)
+69 12 34 94 132 294 
+L 2 sum bounds at widths 0, .1 (real change, imaginary), .25 (real change, imaginary, total)
+563739 10060 92239 66382 244712 874832 
+L 3 sum bounds at widths 0, .1 (real change, imaginary), .25 (real change, imaginary, total)
+1272069 40684 294099 274235 804132 2350436 

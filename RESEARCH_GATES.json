@@ -1,0 +1,242 @@
+{
+ "schemaVersion": "1.0",
+ "provenance": "Compiled 12 December 2026 for 0.1.0-candidate from the dated search record of the supplied draft, the internal domain review of 12 December 2026 and Sections 1 and 2 of the paper. The Evidence Press catalogue was checked on 12 December 2026 and holds no MHD or stellarator release. It records scrutiny performed, not historical priority. No priority claim is made.",
+ "contributionMap": [
+  {
+   "claim": "Theorem 3(a): the continuum reconstruction of one archived DESC Fourier-Zernike solution is matched surface by surface, over the whole solid torus including the axis, to the exact sheared solution within 65 micrometres in position, 0.18 mT in field and 1.21e-4 in rotational transform",
+   "unit": "statement",
+   "paperLocation": "Theorem 3, Section 5",
+   "searches": [
+    {
+     "date": "2026-12-12",
+     "corpus": "arXiv, journal literature, GitHub, the prior project corpus and the PlasmaLean verification notes (research notebook of the supplied draft, private input, not shipped)",
+     "query": "a posteriori validation, exact nested MHD, nearby equilibria, error bounds, force residuals, analytic sheared benchmarks, Fourier-Zernike verification, VMEC, DESC"
+    },
+    {
+     "date": "2026-12-12",
+     "corpus": "Crossref and the arXiv API (internal domain review of the draft; every DOI in the bibliography resolved)",
+     "query": "Grad conjecture, Garren-Boozer overdetermination, near-axis expansion (Mercier, Lortz-Nuehrenberg, Weitzner, Landreman-Sengupta, Rodriguez-Bhattacharjee, Sengupta et al. 2024, Panici et al. 2025), existence and rigidity (Bruno-Laurence, Constantin-Drivas-Ginsberg, Enciso-Luque-Peralta-Salas, Cardona-Duignan-Perrella)"
+    },
+    {
+     "date": "2026-12-12",
+     "corpus": "https://evidencepress.org/feed.json (386 items)",
+     "query": "stellarator, MHD, DESC, equilibrium"
+    }
+   ],
+   "closestPriorWork": "Issan et al. (arXiv:2610.07304) report discrete error norms for fixed-transform analytic examples sampled at radii 0.15-0.95; a manuscript by Norton (Stellarocq) reports interval bounds for a VMEC++ reconstruction on three half-grid surfaces; Landreman (arXiv:2609.26742) supplies the exact family and the file",
+   "verdict": "new-in-bounded-search"
+  },
+  {
+   "claim": "Certification method: interval enclosure of coordinate and field discrepancies over a full tensor grid with sampling (Bernstein) and strip estimates, a regularity argument through the axis and a winding argument for a one-to-one matching of solids",
+   "unit": "method",
+   "paperLocation": "Sections 5.1-5.3, Lemmas 4-6",
+   "searches": [
+    {
+     "date": "2026-12-12",
+     "corpus": "arXiv, journal literature, GitHub, the prior project corpus and the PlasmaLean verification notes (research notebook of the supplied draft, private input, not shipped)",
+     "query": "a posteriori validation, exact nested MHD, nearby equilibria, error bounds, force residuals, analytic sheared benchmarks, Fourier-Zernike verification, VMEC, DESC"
+    },
+    {
+     "date": "2026-12-12",
+     "corpus": "Crossref and the arXiv API (internal domain review of the draft; every DOI in the bibliography resolved)",
+     "query": "Grad conjecture, Garren-Boozer overdetermination, near-axis expansion (Mercier, Lortz-Nuehrenberg, Weitzner, Landreman-Sengupta, Rodriguez-Bhattacharjee, Sengupta et al. 2024, Panici et al. 2025), existence and rigidity (Bruno-Laurence, Constantin-Drivas-Ginsberg, Enciso-Luque-Peralta-Salas, Cardona-Duignan-Perrella)"
+    }
+   ],
+   "closestPriorWork": "Computer-assisted proof methods in PDE (Gomez-Serrano 2019 survey); Stellarocq interval bounds for VMEC++ on sampled surfaces",
+   "verdict": "partially-known-cited"
+  },
+  {
+   "claim": "Theorem 8: worst-case perturbation budgets, exact endpoint rescaling and a coil-field estimate given Theorem 3",
+   "unit": "statement",
+   "paperLocation": "Theorem 8, Section 6, Table 4",
+   "searches": [
+    {
+     "date": "2026-12-12",
+     "corpus": "arXiv, journal literature, GitHub, the prior project corpus and the PlasmaLean verification notes (research notebook of the supplied draft, private input, not shipped)",
+     "query": "a posteriori validation, exact nested MHD, nearby equilibria, error bounds, force residuals, analytic sheared benchmarks, Fourier-Zernike verification, VMEC, DESC"
+    }
+   ],
+   "closestPriorWork": "No certified perturbation budget for a DESC solution was found in the recorded searches; DESC perturbation and continuation methods (Conlin et al. 2023) are numerical",
+   "verdict": "new-in-bounded-search"
+  },
+  {
+   "claim": "Proposition 9 and Lemma 10: the angular equations on prescribed nested tori have a unique solution at given flux and current, smooth through the magnetic axis",
+   "unit": "proof",
+   "paperLocation": "Section 7",
+   "searches": [
+    {
+     "date": "2026-12-12",
+     "corpus": "arXiv and journal literature (second pass, research notebook of the supplied draft)",
+     "query": "prescribed foliations, weighted harmonic fields, near-axis equilibrium compatibility, steady Euler flows on invariant tori"
+    },
+    {
+     "date": "2026-12-12",
+     "corpus": "Crossref and the arXiv API (internal domain review of the draft; every DOI in the bibliography resolved)",
+     "query": "Grad conjecture, Garren-Boozer overdetermination, near-axis expansion (Mercier, Lortz-Nuehrenberg, Weitzner, Landreman-Sengupta, Rodriguez-Bhattacharjee, Sengupta et al. 2024, Panici et al. 2025), existence and rigidity (Bruno-Laurence, Constantin-Drivas-Ginsberg, Enciso-Luque-Peralta-Salas, Cardona-Duignan-Perrella)"
+    }
+   ],
+   "closestPriorWork": "Sato and Abe (arXiv:2608.11547) give the weighted harmonic representation and the remaining normal equation on regular toroidal leaves; regularity through the collapsing axis is the extension here",
+   "verdict": "partially-known-cited"
+  },
+  {
+   "claim": "Lemma 11: a coordinate-free axis identity (AX) for any equilibrium on prescribed tori",
+   "unit": "statement",
+   "paperLocation": "Lemma 11, Section 8",
+   "searches": [
+    {
+     "date": "2026-12-12",
+     "corpus": "arXiv and journal literature (second pass, research notebook of the supplied draft)",
+     "query": "prescribed foliations, weighted harmonic fields, near-axis equilibrium compatibility, steady Euler flows on invariant tori"
+    },
+    {
+     "date": "2026-12-12",
+     "corpus": "Crossref and the arXiv API (internal domain review of the draft; every DOI in the bibliography resolved)",
+     "query": "Grad conjecture, Garren-Boozer overdetermination, near-axis expansion (Mercier, Lortz-Nuehrenberg, Weitzner, Landreman-Sengupta, Rodriguez-Bhattacharjee, Sengupta et al. 2024, Panici et al. 2025), existence and rigidity (Bruno-Laurence, Constantin-Drivas-Ginsberg, Enciso-Luque-Peralta-Salas, Cardona-Duignan-Perrella)"
+    }
+   ],
+   "closestPriorWork": "Near-axis expansion literature (Mercier 1964; Lortz and Nuehrenberg 1976; Garren and Boozer 1991; Landreman and Sengupta 2018-2019; Sengupta et al. 2024); (AX) is a lowest-order solvability condition of the same family, distinct from the Garren-Boozer third-order overdetermination",
+   "verdict": "partially-known-cited"
+  },
+  {
+   "claim": "Theorem 12 and Corollary 14: no smooth equilibrium with field not identically zero near the axis lies on the exact computed tori (exact rational determinant), and an open dense set of prescribed foliations behaves the same way",
+   "unit": "statement",
+   "paperLocation": "Theorem 12, Corollary 14, Section 9",
+   "searches": [
+    {
+     "date": "2026-12-12",
+     "corpus": "arXiv and journal literature (second pass, research notebook of the supplied draft)",
+     "query": "prescribed foliations, weighted harmonic fields, near-axis equilibrium compatibility, steady Euler flows on invariant tori"
+    },
+    {
+     "date": "2026-12-12",
+     "corpus": "Crossref and the arXiv API (internal domain review of the draft; every DOI in the bibliography resolved)",
+     "query": "Grad conjecture, Garren-Boozer overdetermination, near-axis expansion (Mercier, Lortz-Nuehrenberg, Weitzner, Landreman-Sengupta, Rodriguez-Bhattacharjee, Sengupta et al. 2024, Panici et al. 2025), existence and rigidity (Bruno-Laurence, Constantin-Drivas-Ginsberg, Enciso-Luque-Peralta-Salas, Cardona-Duignan-Perrella)"
+    }
+   ],
+   "closestPriorWork": "Grad (1967) on the exceptional nature of smooth 3D equilibria; Burby, Kallinikos and MacKay (2020) separate averaged force conditions from exact equilibrium; formal near-axis expansions make no exact statement about fields flat on the axis",
+   "verdict": "new-in-bounded-search"
+  },
+  {
+   "claim": "Section 10: a reusable floating-point compatibility diagnostic for DESC outputs (relative axis residual at most 0.25 percent for the file; normalized smallest singular value 2.8e-4)",
+   "unit": "method",
+   "paperLocation": "Section 10, Figure 3",
+   "searches": [
+    {
+     "date": "2026-12-12",
+     "corpus": "arXiv and journal literature (second pass, research notebook of the supplied draft)",
+     "query": "prescribed foliations, weighted harmonic fields, near-axis equilibrium compatibility, steady Euler flows on invariant tori"
+    },
+    {
+     "date": "2026-12-12",
+     "corpus": "Crossref and the arXiv API (internal domain review of the draft; every DOI in the bibliography resolved)",
+     "query": "Grad conjecture, Garren-Boozer overdetermination, near-axis expansion (Mercier, Lortz-Nuehrenberg, Weitzner, Landreman-Sengupta, Rodriguez-Bhattacharjee, Sengupta et al. 2024, Panici et al. 2025), existence and rigidity (Bruno-Laurence, Constantin-Drivas-Ginsberg, Enciso-Luque-Peralta-Salas, Cardona-Duignan-Perrella)"
+    }
+   ],
+   "closestPriorWork": "Panici et al. (2025) relate DESC Fourier-Zernike coefficients to near-axis coefficients; no axis-identity diagnostic found",
+   "verdict": "new-in-bounded-search"
+  }
+ ],
+ "sourcesReadInFull": [
+  {
+   "citation": "M. Landreman, Analytic toroidal 3D MHD equilibria and steady Euler flows with invariant surfaces, arXiv:2609.26742v2",
+   "date": "2026-12-12",
+   "readWhat": "Section 3 (sheared family) and the pinned public supplement",
+   "usedFor": "exact witness and the archived DESC file",
+   "evidenceLocator": "manuscript Sections 3-4; research notebook of the supplied draft"
+  },
+  {
+   "citation": "O. Issan, J. Citrin, M. Landreman and B. Tracey, arXiv:2610.07304v2",
+   "date": "2026-12-12",
+   "readWhat": "Appendix B (discrete convergence tests)",
+   "usedFor": "closest numerical comparison; scope of their error norms",
+   "evidenceLocator": "manuscript Section 2"
+  },
+  {
+   "citation": "C. Norton, Stellarocq manuscript, commit 78129d9, paper/stellarocq.tex lines 739-780",
+   "date": "2026-12-12",
+   "readWhat": "VMEC++ residual and perturbation section with the sheared comparison",
+   "usedFor": "closest certified-numerics comparison",
+   "evidenceLocator": "manuscript Section 2"
+  },
+  {
+   "citation": "N. Sato and K. Abe, Admissible invariant-torus foliations for steady Euler flows, arXiv:2608.11547v1",
+   "date": "2026-12-12",
+   "readWhat": "Theorems 1.7-1.9",
+   "usedFor": "structural precedent for Proposition 9",
+   "evidenceLocator": "manuscript Sections 2 and 7"
+  }
+ ],
+ "limitationTriage": [
+  {
+   "limitation": "One file at one resolution; no convergence study",
+   "closingQuestion": "Would rerunning the certificate on other resolutions close it?",
+   "triedOrSearched": "Only one archived file is public for this configuration; a new DESC solve would need the solver and new strip bounds",
+   "estimatedCost": "days (new solves, retuned strip bounds and grid runs)",
+   "cheap": false,
+   "decision": "OPEN",
+   "reasonOpen": "Requires new DESC runs and recomputed enclosures; stated as the natural next test"
+  },
+  {
+   "limitation": "DESC's own quadrature for the transform averages is not bounded; the certified object is the continuum reconstruction",
+   "closingQuestion": "Is there a known bound on DESC quadrature error for these averages?",
+   "triedOrSearched": "DESC source v0.17.3 read for the field and profile computation; no published quadrature error bound found",
+   "estimatedCost": "more than a day",
+   "cheap": false,
+   "decision": "OPEN",
+   "reasonOpen": "Needs a separate rigorous quadrature analysis of the solver implementation"
+  },
+  {
+   "limitation": "Existence content comes from the known analytic witness; no existence for a prescribed wall with free interior surfaces",
+   "closingQuestion": "Does a known theorem give existence near a computed solution without a witness?",
+   "triedOrSearched": "Attempt 1 of the notebook (inverting a small force residual) and the existence literature (Bruno-Laurence, Enciso-Luque-Peralta-Salas, Cardona-Duignan-Perrella)",
+   "estimatedCost": "open research problem",
+   "cheap": false,
+   "decision": "OPEN",
+   "reasonOpen": "Long-standing open problem associated with Grad; not attempted beyond Attempt 1"
+  },
+  {
+   "limitation": "Sup-norm field bounds give no control of islands or field-line topology; the transform crosses 6",
+   "closingQuestion": "Can a sup-norm bound control resonant islands?",
+   "triedOrSearched": "Known theory: sup-norm closeness does not control topology near rational surfaces",
+   "estimatedCost": "research problem",
+   "cheap": false,
+   "decision": "OPEN",
+   "reasonOpen": "Outside the scope of a distance certificate"
+  },
+  {
+   "limitation": "Theorem 12 is a statement about exact numbers; its robustness margin is 1e-6 m per Taylor coefficient, and the relative defect of the computed surfaces in (AX) is at most 0.25 percent",
+   "closingQuestion": "Can a sharper enclosure extend the margin to 1e-5 m?",
+   "triedOrSearched": "A trial at ten micrometres returned an interval containing zero (notebook Attempt 8); the margin and the near miss are reported in Section 10",
+   "estimatedCost": "hours to days with a different enclosure",
+   "cheap": false,
+   "decision": "OPEN",
+   "reasonOpen": "A sharper enclosure is a separate project; the near miss is the honest scope of the theorem and is reported as such"
+  },
+  {
+   "limitation": "Lean covers supporting lemmas only and was not recompiled for this version",
+   "closingQuestion": "Can the recorded Lean files be rechecked cheaply?",
+   "triedOrSearched": "lean/verify.sh needs the pinned mathlib commit; the scope of formalisation is stated exactly in README, AI_INDEX.md and Section 12",
+   "estimatedCost": "about one hour with a cached mathlib build",
+   "cheap": true,
+   "decision": "OPEN",
+   "reasonOpen": "The Lean files do not carry any headline claim; their recorded log is cited as recorded",
+   "whyNotClosedNow": "The package is frozen and recompiling would not change any claim or its status; the release states that the log was not rerun"
+  }
+ ],
+ "extensionScout": {
+  "by": "research lead and internal AI-assisted review (12 December 2026)",
+  "date": "2026-12-12",
+  "proposals": [
+   "a positive control of (AX) on the exact witness",
+   "a fast compatibility diagnostic reusable on other DESC files",
+   "conditioning of the four-point matrix",
+   "a resolution study of the axis residual"
+  ],
+  "actions": [
+   "positive control added (ax_independent.py, about 1e-12 relative)",
+   "diagnostic added (ax_columns.py, Section 10, Figure 3)",
+   "conditioning reported (sigma_min 2.8e-4, condition about 7.1e3)",
+   "resolution study left open and stated as the next test"
+  ]
+ }
+}

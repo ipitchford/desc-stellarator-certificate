@@ -1,0 +1,7 @@
+flux [Wb] enclosed below 1e-12 ceil in 1e-16 units 1787
+current [A] enclosed below 1e-5 ceil in 1e-16 units 8542674312
+pressure [Pa] enclosed below 1e-5 ceil in 1e-16 units 20494
+trial minus exact iota enclosed below 0.00012 ceil in 1e-16 units 1150835821755
+slope in squared radius vs .50 enclosed below .22 ceil in 1e-16 units 1721152691807010
+derivative of 8 times transform numerator gap enclosed below .0016 ceil in 1e-16 units 15858406633409
+derivative of denominator enclosed below .048 ceil in 1e-16 units 473298669454875

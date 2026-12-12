@@ -1,0 +1,37 @@
+Mathlib 520045ab14e26149ee970e2e617ca04b09bde5d6
+Lean (version 4.32.1, arm64-apple-darwin24.6.0, commit f054605aea4b840552cca2e725580bffd1e1b704, Release)
+c68428cb587468f9f850b2ec9b7995e3c861283fce0c2ed6f993482910dc3b71  Sampling.lean
+1a1ad7c86f2383493fd59a2fc7c03e3a2c07f961d8ee4d0b15d1c116d65feab5  TensorGrid.lean
+137a2330e19a96697ca29ecbddd077b1962c2dc983be709cfd2489b9db2cbf1c  FieldError.lean
+db6074193d67f1a7b9793651a00dcc175eb3648b33ee3e0d31a48448bdde3395  Matched.lean
+Checking Sampling.lean
+'Continuum.critical_of_abs_max' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Continuum.quadratic_drop' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Continuum.sampling_algebra' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Continuum.maximum_estimate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Continuum.sampling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Continuum.sampling_sharp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Continuum.periodic_max' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Continuum.equispaced' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Continuum.trig_periodic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Continuum.trig_smooth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Continuum.trig_grid' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checking TensorGrid.lean
+'Continuum.sampling_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Continuum.slice_sampling' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Continuum.tensor_sampling' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checking FieldError.lean
+'Continuum.weighted_components' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Continuum.field_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Continuum.field_error_sum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Continuum.field_error_scaled' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Continuum.field_error_flux' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checking Matched.lean
+'Continuum.Matched.combine' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Continuum.Matched.nearby_with_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Continuum.Matched.nearby_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checking Vanishing.lean
+b06b6e42590833cea5798def6d960e05b12dba11cd7b448c1bb68f65922d6eb1  Vanishing.lean
+'Continuum.axis_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Continuum.vanishing' depends on axioms: [propext, Classical.choice, Quot.sound]
+All checks exited 0.

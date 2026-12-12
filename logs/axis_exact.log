@@ -1,0 +1,8 @@
+Python 3.14.7
+h5dump: Version 2.1.1
+SHA256 cc8eb0bd57b168e4f4de2a166ac4106e161b511e98eddc9005d5b5310841f67f
+Exact determinant sign -1
+Numerator and denominator bit lengths 5558 5566
+Integer lower and upper bounds times 10^-15 -3898239143035 -3898239143034
+Taylor coefficient radius 10^(-6) m, interval determinant [+/- 6.22e-3]
+determinant bounds [-0.00621422520390387521432693802880683793296652766717608118410 +/- 1.80e-60] [-0.00158371947082832352565582596825996293296652766717608118410 +/- 1.18e-60]

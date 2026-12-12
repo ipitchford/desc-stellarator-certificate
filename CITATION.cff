@@ -1,0 +1,43 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it using these metadata."
+type: software
+title: "How close is a stellarator computation to an exact equilibrium? A rigorous error certificate for a three-dimensional DESC benchmark, and why its exact computed surfaces cannot carry an active magnetic core"
+abstract: "Unrefereed research candidate. Stellarator equilibria are computed by codes such as VMEC and DESC, which assume nested magnetic flux surfaces and drive a force residual towards zero. A small residual does not by itself show that an exact equilibrium lies nearby. This release treats one archived DESC solution: the fixed-boundary computation of the sheared member (\"configuration A\") of the exact analytic family published by Landreman, who also supplied the file, so the exact solution is known. (1) Theorem 3 (computer-assisted proof in exact and interval arithmetic): the continuum reconstruction of the whole computed solid torus, including the magnetic axis, is matched surface by surface to the exact solution with positions within 65 micrometres, magnetic field within 0.18 mT and rotational transform within 1.21e-4; the same-point field differs by at most 0.09 mT and the pressure by 0.49 Pa. The stored pressure, flux and current profiles separately match the exact ones (this checks the benchmark set-up, not the solver). (2) Theorem 8: worst-case budgets for perturbed inputs, an exact rescaling that matches total flux and both endpoint pressures, and a direct coil-field estimate. (3) Proposition 9 and Lemma 11: on any smooth tube of prescribed nested tori the angular equations have a unique solution, smooth through the axis, and any equilibrium on those tori satisfies an axis identity (AX). (4) Theorem 12 and Corollary 14: if every computed surface is kept exactly, any smooth equilibrium on them has zero field on a tube about the axis (exact rational determinant, 1e15 D in (-3898239143035, -3898239143034)); the same holds on an open dense set of prescribed foliations. (5) Section 10 (floating point, not a proof): this obstruction is a near miss. The computed surfaces miss (AX) by at most 0.25% relative to its largest term (2.49e-3, 1.48e-4, 2.48e-3 and 3.30e-4 at four longitudes); the column-normalized smallest singular value of the four-point matrix is 2.8e-4, a condition number of about 7.1e3; the exact rational certificate survives changes of 1e-6 m per local Taylor coefficient but not, with this enclosure, 1e-5 m. On the exact surfaces (AX) holds to about 1e-12. Scope: One DESC file at one resolution; no convergence study. The certified object is the continuum reconstruction of field and transform from the stored coefficients; DESC's own quadrature is not bounded. The existence content of Theorem 3 comes from the known analytic solution; there is no existence result for a prescribed wall with free interior surfaces, and nothing about stability, islands, transport, free-boundary or coil response. Theorem 12 is a statement about exact numbers and is a near miss, as quantified above. Assurance: AI-assisted; internally checked; not peer reviewed. The proof computations were replayed, the axis functions were reimplemented independently with a positive control on the exact solution, and both main theorems received an AI-assisted adversarial audit (not peer review). At release the frozen package was replayed once from a fresh extraction on one thread: all eight proof outputs were byte-identical to the record, and deliberately altered copies of a recorded output and of a Theorem 3 bound were rejected. Lean 4 files cover supporting lemmas only (the sampling lemma with Bernstein's inequality assumed, the field-error triangle inequality, and the final linear-algebra and Gronwall step); the axis identity, the angular existence result, the witness and every numerical bound are not formalised, and the Lean files were not recompiled in this release."
+authors:
+  - name: "Anonymous"
+version: "0.1.0-candidate"
+date-released: "2026-12-12"
+doi: "10.5281/zenodo.25135159"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25135159"
+    description: "This version"
+  - type: doi
+    value: "10.5281/zenodo.25135158"
+    description: "All versions (concept DOI)"
+repository-code: "https://github.com/ipitchford/desc-stellarator-certificate"
+url: "https://evidencepress.org/releases/desc-stellarator-certificate/"
+license:
+  - CC0-1.0
+  - MIT
+keywords:
+  - "stellarator"
+  - "magnetohydrodynamic equilibrium"
+  - "DESC"
+  - "flux surfaces"
+  - "computer-assisted proof"
+  - "interval arithmetic"
+  - "code verification"
+  - "magnetic axis"
+  - "near-axis expansion"
+  - "Grad conjecture"
+preferred-citation:
+  type: article
+  title: "How close is a stellarator computation to an exact equilibrium? A rigorous error certificate for a three-dimensional DESC benchmark, and why its exact computed surfaces cannot carry an active magnetic core"
+  authors:
+    - name: "Anonymous"
+  year: 2026
+  doi: "10.5281/zenodo.25135159"
+  publisher:
+    name: "Zenodo"
+  notes: "Version 0.1.0-candidate; unrefereed"

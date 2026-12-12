@@ -1,0 +1,24 @@
+{
+  "exact_residuals": {
+    "B dot grad X": "0",
+    "B dot grad Y": "0",
+    "B dot grad psi (also boundary numerator)": "0",
+    "MHS force x": "0",
+    "MHS force y": "0",
+    "MHS force z": "0",
+    "complex product": "0",
+    "confocal determinant residual": "0",
+    "confocal orthogonality residual": "0",
+    "dU/dtau minus T": "0",
+    "dX/dxi plus T": "0",
+    "divergence": "0",
+    "positive square-root radicand": "0",
+    "square root": "0",
+    "toroidal numerator": "0",
+    "two circle coordinates": "0"
+  },
+  "method": "exact polynomial numerators after analytic first derivatives",
+  "python": "3.14.7",
+  "seeds": [],
+  "sympy": "1.14.0"
+}

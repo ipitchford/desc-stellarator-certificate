@@ -1,0 +1,553 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=24mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs,array,tabularx}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={How close is a stellarator computation to an exact equilibrium?},pdfauthor={Anonymous}}
+\usepackage{url}
+\setlength{\emergencystretch}{3em}
+\setlength{\parskip}{3pt}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\cB}{\mathcal B}
+\newcommand{\mean}[1]{\langle #1\rangle}
+
+\title{How close is a stellarator computation to an exact equilibrium?\\[4pt]
+\large A rigorous error certificate for a three-dimensional DESC benchmark,\\
+and why its exact computed surfaces cannot carry an active magnetic core}
+\author{Anonymous\quad{\small Version 0.1.0-candidate\quad DOI~\href{https://doi.org/10.5281/zenodo.25135159}{10.5281/zenodo.25135159}}}
+\date{12 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Stellarator design relies on numerical solutions of the equations of ideal magnetohydrodynamic (MHD) equilibrium, yet it is rarely possible to say with mathematical certainty how far a computed three-dimensional equilibrium is from an exact one. We give such a statement for one publicly archived calculation: the DESC solution of Landreman's sheared analytic equilibrium (``configuration~A''). Reading the stored binary coefficients as exact numbers and using interval and exact-integer arithmetic, we prove that the whole computed solid torus, including the magnetic axis, can be matched surface by surface to the known exact solution with positions within 65~micrometres, magnetic fields within 0.18~millitesla and rotational transform within $1.21\times10^{-4}$; we also give worst-case budgets for perturbed inputs. Separately, we prove that if \emph{every} computed interior surface is kept exactly, no smooth equilibrium with a field that is not identically zero near the axis fits them. The proof rests on an axis identity linking four geometric functions of the surfaces to the pressure gradient, flux and current on the axis. We test that identity on the exact solution in three coordinate charts, where it holds to $10^{-12}$ relative accuracy. For the computed surfaces it fails by at most 0.25\% of its largest term, so the obstruction is a rigorous but delicate statement about exact surfaces, not evidence of a poor solution. A reusable script evaluates this compatibility diagnostic for any DESC output in under a second. The work is computer-assisted, AI-assisted and internally checked; it has not been peer reviewed, and only supporting lemmas are formalised in Lean.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+%=====================================================================
+\section{The question in plain language}\label{sec:intro}
+
+\paragraph{Stellarators and flux surfaces.}
+A stellarator is a fusion device that confines a hot plasma in a twisted, doughnut-shaped magnetic field produced by external coils. Unlike a tokamak, it has no symmetry direction, so its equilibrium must be computed in three dimensions. In the ideal picture used for design, magnetic field lines wind around nested toroidal \emph{flux surfaces}, like the layers of an onion bent into a ring. Pressure is constant on each surface and decreases outwards, and the innermost ``surface'' degenerates to a closed curve, the \emph{magnetic axis}. The equations of static ideal MHD are
+\begin{equation}\label{eq:mhd}
+(\nabla\times B)\times B=\mu_0\nabla p,\qquad \nabla\cdot B=0,\qquad B\cdot n=0\ \text{on the wall}.
+\end{equation}
+
+\paragraph{Why existence near a computation matters.}
+Codes such as VMEC~\cite{hirshman1983,hirshman1986} and DESC~\cite{dudt2020,panici2023,conlin2023,dudt2023} \emph{assume} nested surfaces and drive a force residual towards zero. Whether exact three-dimensional equilibria with nested surfaces and nonconstant pressure exist in general is a long-standing open question, often associated with Grad~\cite{grad1967}; see also~\cite{kruskal1958,lortz1970,bruno1996,constantin2021cmp,constantin2021jpp,enciso2023,cardona2024}. A small residual alone does not prove that an exact solution lies nearby. For a code developer or a designer the natural question is: \emph{is there an exact equilibrium close to this particular computation, and how close?} A rigorous answer turns ``the solver converged'' into a guaranteed error bar.
+
+\paragraph{What a certificate is.}
+A certificate here is a proof that combines analysis with a finite computation done in exact rational or outward-rounded interval arithmetic, so that every number used in the proof is an enclosure rather than an estimate~\cite{gomezserrano2019}. It guarantees the stated inequalities for the mathematical object defined in Section~\ref{sec:object}. It does not guarantee anything about a different file, a different resolution, stability, transport, a free-boundary plasma or a reactor.
+
+\paragraph{What is done here.}
+We treat one archived calculation: the fixed-boundary DESC solution, supplied by Landreman, of the sheared member of the exact analytic family in~\cite{landreman2026}. Because an exact solution of the same problem is known, ``an exact equilibrium nearby'' is not in doubt; the content of Part~I is a rigorous, volume-wide \emph{distance} between the computation and that solution. In the vocabulary of verification and validation this is code verification against an analytic benchmark, made rigorous. Part~II asks a different question: what if every computed surface must be kept exactly?
+
+\subsection*{What is new}
+\begin{enumerate}
+\item A volume-wide certificate, including the magnetic axis and all unsampled points, that the continuum reconstruction of a native DESC Fourier--Zernike solution is within 65~\textmu m, 0.18~mT and $1.21\times10^{-4}$ in rotational transform of the exact solution, via an explicit matching of all surfaces (Theorem~\ref{thm:main}).
+\item Explicit worst-case budgets for perturbed inputs, an exact rescaling that matches total flux and both endpoint pressures, and a direct coil-field estimate (Theorem~\ref{thm:pert}).
+\item For an arbitrary smooth tube with prescribed nested tori: existence, uniqueness and smoothness through the axis of the field solving the angular equations at given flux and current (Proposition~\ref{prop:H1}), and a coordinate-free axis identity (AX) for any equilibrium on those tori (Lemma~\ref{lem:AX}).
+\item A nonexistence theorem for the exact computed surfaces, including fields that vanish to infinite order on the axis, with an exact rational certificate, and an open-dense statement for prescribed foliations (Theorem~\ref{thm:obs}, Corollary~\ref{cor:dense}).
+\item A positive control showing (AX) holds on the exact solution, and a quantitative, reusable compatibility diagnostic that reports how nearly a DESC output satisfies (AX) (Section~\ref{sec:diagnostic}).
+\end{enumerate}
+
+\subsection*{What is not claimed}
+No existence result for a prescribed wall with free interior surfaces; no claim that a small force residual implies existence; no stability, particle-confinement, free-boundary or coil-response result; no statement about DESC's own floating-point output beyond the continuum reconstruction defined below; no priority claim. The exact witness is Landreman's~\cite{landreman2026}.
+
+\begin{table}[ht]
+\centering\small
+\caption{Claims and how each was checked. ``Computer-assisted'' means a proof whose finite part is exact or interval arithmetic in the supplied programs.}\label{tab:claims}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{2.6cm}X}
+\toprule
+Claim & Status & Evidence \\
+\midrule
+Exact witness: field, pressure, nested tube, field nowhere zero (Section~\ref{sec:witness}) & Proved & Analytic; exact residual numerators in \texttt{identity.py}. \\
+Matching of the whole DESC solid torus with the exact tube; position, field, transform bounds (Theorem~\ref{thm:main}a) & Computer-assisted & \texttt{maketables.py}, \texttt{grid.cpp}, \texttt{bounds.py}; replayed byte-identically. \\
+Profile rows: stored pressure, flux and current versus exact profiles (Theorem~\ref{thm:main}b) & Computer-assisted & \texttt{profiles.py}; independent of the solved geometry. \\
+Perturbation budgets, exact endpoint rescaling, coil estimate (Theorem~\ref{thm:pert}) & Proved given Theorem~\ref{thm:main} & Rational evaluation in \texttt{perturb.py}. \\
+Angular problem on prescribed tori, smooth through the axis (Proposition~\ref{prop:H1}) & Proved & Analytic. \\
+Axis identity (AX) (Lemma~\ref{lem:AX}) & Proved & Analytic; positive control on the exact witness in three charts (\texttt{ax\_independent.py}). \\
+Four-point determinant nonzero for the file (Theorem~\ref{thm:obs}) & Computer-assisted & Exact rationals, \texttt{axis\_exact.py}; Fourier-moment interval check, \texttt{axis\_cert.py}; floating-point reproduction, \texttt{ax\_columns.py}. \\
+No equilibrium with active core on the exact computed tori (Theorem~\ref{thm:obs}) & Proved, with the computer-assisted determinant & Analytic energy argument. \\
+Open dense set of prescribed foliations with the same conclusion (Corollary~\ref{cor:dense}) & Proved & Analytic. \\
+Compatibility diagnostic values for the file (Section~\ref{sec:diagnostic}) & Numerical (floating point) & \texttt{ax\_columns.py}; not a proof. \\
+Existence for a prescribed wall with free interior, stability, reactor relevance & Not claimed & --- \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[ht]
+\centering\small
+\caption{Notation. Symbols are local to Part~I or Part~II where stated.}\label{tab:notation}
+\begin{tabularx}{\textwidth}{lX}
+\toprule
+Symbol & Meaning \\
+\midrule
+$\rho=r\in[0,1]$, $s=r^2$ & DESC radial label and its square (normalized toroidal flux label) \\
+$\theta,\ \phi,\ v=2\phi$ & DESC poloidal angle, physical azimuth, field-period angle ($N_{fp}=2$) \\
+$R,Z,L$ & DESC cylindrical radius, height and stream-function angle correction \\
+$\Psi$, $M=\Psi/\pi$ & total toroidal flux of the file (Wb) and its scaled form \\
+$p(s),\ I(s),\ \iota(s)$ & stored pressure (Pa), stored enclosed toroidal current (A), reconstructed rotational transform \\
+$\cB$, $\cB_*$; $p_*$ & reconstructed numerical field and exact field (T); exact pressure \\
+$X,Y$ & exact flux coordinates; exact surfaces are $X^2+Y^2=t$, wall $t=0.49$ \\
+$t(s),\ k=\sqrt t,\ \widehat k$ & matched exact label for DESC label $s$, and its square-root forms \\
+$J$ & volume density (Part~I: in disk coordinates and $\phi$; Part~II: in $s,\theta,\zeta$) \\
+$\zeta$ & longitudinal angle of a general tube chart (Part~II) \\
+$J_0,H_0,U,V,R$ & axis functions of the surfaces (Part~II, Section~\ref{sec:axis}) \\
+$q,\ c,\ Q'(0),\ \mathcal A_0$ & axial flux density, current slope, flux curvature, normal force coefficient on the axis \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[ht]
+\centering\small
+\caption{Physical parameters of the certified configuration (from the stored file; ranges from the certified bounds or, where marked, floating-point sampling).}\label{tab:phys}
+\begin{tabular}{ll}
+\toprule
+Field periods & 2 \\
+Total toroidal flux $\Psi$ & 0.039437 Wb \\
+Cylindrical radius, height & $1.32\le R\le 2.09$ m (sampled); $|Z|<0.224$ m (certified) \\
+Axis pressure $p(0)$, wall pressure & 15915 Pa, $\approx0$ \\
+Total enclosed toroidal current $I(1)$ & $\approx 217.5$ kA \\
+Rotational transform & 5.69 to 6.22 (sampled), increasing outward; crosses 6 \\
+Exact field strength & $|\cB_*|>0.16$ T on the enlarged tube (proved) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_sections.pdf}
+\caption{Left and centre: DESC flux surfaces (solid) and the exact surfaces at the matched labels (dashed) at two azimuths; at this scale they coincide. Right: the two coordinate discrepancies combined, at $\phi=0$, from floating-point evaluation (illustration only). Theorem~\ref{thm:main} bounds the two components by $34.5\times10^{-6}$ and $19.6\times10^{-6}$ everywhere in the solid torus, which gives the 65~\textmu m position bound.}\label{fig:sections}
+\end{figure}
+
+%=====================================================================
+\section{Related work}\label{sec:related}
+
+\paragraph{Existence and rigidity.} Grad~\cite{grad1967} argued that smooth three-dimensional equilibria with nested surfaces and nonconstant pressure are exceptional; earlier work of Kruskal and Kulsrud~\cite{kruskal1958} and Lortz~\cite{lortz1970} treated symmetric and special cases. Bruno and Laurence~\cite{bruno1996} constructed nonsymmetric equilibria with stepped pressure. Constantin, Drivas and Ginsberg~\cite{constantin2021cmp,constantin2021jpp} studied flexibility and rigidity and equilibria sustained by small forces; Enciso, Luque and Peralta-Salas~\cite{enciso2023} and Cardona, Duignan and Perrella~\cite{cardona2024} obtained existence and genericity results in related settings. None of these papers certifies a particular computation.
+
+\paragraph{Near-axis theory.} The behaviour of equilibria near the magnetic axis is the subject of Mercier's expansion~\cite{mercier1964}, Lortz and Nührenberg~\cite{lortz1976}, Garren and Boozer~\cite{garren1991a,garren1991b}, Weitzner~\cite{weitzner2014}, Landreman and Sengupta~\cite{landreman2018,landreman2019}, Rodr\'iguez and Bhattacharjee~\cite{rodriguez2021}, and the all-order expansion of Sengupta et al.~\cite{sengupta2024}, which makes no convergence claim. Panici et al.~\cite{panici2025} relate DESC's Fourier--Zernike coefficients to near-axis coefficients. The axis identity (AX) of Section~\ref{sec:axis} is a solvability condition of the same family: it is the lowest-order radial balance of the normal force on prescribed surfaces. It differs from the Garren--Boozer third-order overdetermination, which concerns quasisymmetry, and from formal expansions in that we prove an exact statement about an actual smooth field, including fields that vanish to infinite order on the axis. Burby, Kallinikos and MacKay~\cite{burby2020} separate an averaged force condition from exact equilibrium in a related way. Sato and Abe~\cite{satoabe2026} give a weighted harmonic basis on regular toroidal leaves and a remaining normal equation for steady Euler flows; Part~II extends such a construction through the collapsing axis.
+
+\paragraph{Benchmarks and certified numerics.} Landreman~\cite{landreman2026} gives the exact family and the archived DESC file~\cite{landremanrepo}. Issan et al.~\cite{issan2026} give further analytic non-axisymmetric equilibria and report discrete error norms for fixed-transform examples, sampled at radii between 0.15 and 0.95. A manuscript by Norton~\cite{stellarocq} reports interval bounds for a VMEC++ reconstruction and a sheared comparison on three half-grid surfaces. The present work differs in treating a native Fourier--Zernike volume with a current-derived transform, the whole solid torus including the axis, and an independent obstruction for the computed surfaces. Different benchmarks preclude ranking the methods by error size. Standard background on stellarators and symmetry is in~\cite{helander2014,dewar1998}; relaxed and stepped-pressure alternatives to nested surfaces are developed in~\cite{hudson2012}.
+
+%=====================================================================
+\part{A rigorous distance to the exact solution}
+
+\section{The numerical object}\label{sec:object}
+
+Each binary64 number in the archived HDF5 file~\cite{landremanrepo} (SHA-256 \texttt{cc8eb0bd\ldots1f67f}) is read as its exact dyadic value. The wall and axis are the traces of the volume series; separately stored axis and boundary records are not used. Write $r=\rho\in[0,1]$, $s=r^2$, $\theta$ for the disk angle, $\phi$ for the physical azimuth and $v=2\phi$. The geometry $R,Z$ and the angle correction $L$ are Fourier--Zernike series: a signed mode $m$ means $\cos(m\theta)$ for $m\ge0$ and $\sin(|m|\theta)$ otherwise, likewise for $n$ and $v$, and the radial polynomial of mode $(l,m,n)$ is
+\[
+\sum_{j=0}^{(l-|m|)/2}(-1)^j\binom{l-j}{j}\binom{l-2j}{(l-|m|)/2-j}r^{l-2j}.
+\]
+The modes have $l,|m|\le10$, $|n|\le20$, so the series are smooth in Cartesian disk coordinates. The stored profiles give $p(s)$ and $I(s)$ as polynomials of degree ten in $s$, $I(0)=0$. The position is $x=(R\cos\phi,R\sin\phi,Z)$. With the orthonormal cylindrical frame put
+\[
+(A,B)=(R_r,Z_r),\ \ (C,D)=(R_\theta,Z_\theta)/r,\ \ (E,F)=(R_\phi,Z_\phi),\ \ J=R(BC-AD).
+\]
+(In this list $B$ is a derivative; fields in Part~I are written $\cB$.) $J$ is the oriented volume density in Cartesian disk coordinates and $\phi$. Define
+\begin{equation}\label{eq:field}
+P=(C,0,D),\quad T=(E,R,F),\quad u=1+L_\theta,\quad
+\cB(g)=\frac MJ\{r(g-L_\phi)P+uT\},
+\end{equation}
+\[
+U=\frac{C^2+D^2}{J},\qquad W(g)=r(g-L_\phi)U+u(CE+DF)/J,
+\]
+and, with $\mean{\cdot}$ the average over both angles,
+\begin{equation}\label{eq:iota}
+\iota=g-\frac{\mathcal M(g)}{\mean U},\qquad
+\mathcal M(g)=\frac{\mean{W(g)}}{r}-\frac{\mu_0 I(s)}{2\Psi s}.
+\end{equation}
+The \emph{reconstructed field} is $\cB=\cB(\iota)$; the value of $\iota$ in~\eqref{eq:iota} does not depend on the trial function $g$. Indeed $\mean{\cB(\iota)\cdot x_\theta}=Mr\mean{W(\iota)}=\mu_0I/(2\pi)$, so the enclosed current of the reconstruction is the stored $I(s)$, and integrating $Mru$ shows that the enclosed toroidal flux is $\Psi s$. Equations~\eqref{eq:field}--\eqref{eq:iota} are the continuum forms of DESC's field and current-to-transform formulas (version 0.17.3~\cite{descsrc}) with toroidal angle $\phi$, with exact angular integrals replacing quadrature. At negative signed $r$ shift $\theta$ by $\pi$: then $P$ changes sign and $\mean W$ is odd, so the quotient in~\eqref{eq:iota} is smooth across the axis whenever $J,\mean U>0$. The field~\eqref{eq:field} is tangent to the surfaces and divergence free by equality of mixed derivatives of $L$, and when $u>0$ its winding is $\iota$. None of this asserts force balance. We fix $\mu_0=1.25663706127\times10^{-6}$ exactly (Remark~\ref{rem:mu0}).
+
+\section{The exact witness and its coordinates}\label{sec:witness}
+
+Take $\epsilon=1.08$, $\lambda=3.5$, $S=3$, $k_b=0.7$. In cylindrical variables put
+\begin{gather*}
+K=(R^2+\epsilon e^{2i\phi})^{1/2},\quad \sigma+i\nu=RK,\quad \xi=\sigma-S,\quad \tau=-\lambda Z,\\ q=e^{i\tau},\quad
+X=-\Re\big(q\sin(\xi+i\nu)\big),\quad Y=\sin\tau,
+\end{gather*}
+with the root of positive real part, and define
+\begin{equation}\label{eq:exact}
+\cB_{*R}+i\cB_{*\phi}=\frac{iq\cos(\xi+i\nu)}{2K},\qquad \cB_{*Z}=\frac X\lambda,\qquad
+\mu_0p_*=\frac{k_b^2-X^2-Y^2}{2\lambda^2}.
+\end{equation}
+This is configuration~A of~\cite[\S3]{landreman2026}, with the azimuthal phase written into $K$.
+
+\begin{lemma}[exact equilibrium]\label{lem:witness}
+$(\cB_*,p_*)$ solves~\eqref{eq:mhd} on the tube $X^2+Y^2\le 0.71^2$; its flux surfaces are the levels of $X^2+Y^2$, nested around the axis $X=Y=0$; and $|\cB_*|>0.16$~T there. Its only Euclidean symmetries preserving both field and pressure are the identity and a vertical half-turn.
+\end{lemma}
+
+\begin{proof}
+For $\omega=x_1+ix_2$ set $K_c=e^{-i\phi}K$, $\Xi=\omega K_c+\pi/2-S$, $W_c=i\sin\Xi/(2K_c)$ and $\partial=(\partial_{x_1}-i\partial_{x_2})/2$. The horizontal field is $qW_c$ in complex Cartesian components. From $K_c^2=\bar\omega^2+\epsilon$ one has $2\partial W_c=i\cos\Xi$, $\partial^2W_c=-K_c^2W_c$, $\bar\partial\partial W_c=-|\omega|^2W_c$ and $W_c\partial^2W_c-(\partial W_c)^2=1/4$. With $w=X/\lambda$ the real and imaginary parts of $2q\partial W_c$ give the horizontal divergence and vertical curl, so $\nabla\cdot\cB_*=0$ and $\nabla\times\cB_*=\lambda\cB_*+(w_{x_2},-w_{x_1},0)$. Applying $qW_c\partial+\bar q\bar W_c\bar\partial+w\partial_Z$ to $w=2\Im(q\partial W_c)/\lambda$ gives $\cB_*\cdot\nabla w=\sin\tau\cos\tau/\lambda$, and the cross product gives $\mu_0\nabla p_*$. The script \texttt{identity.py} checks the three residual numerators exactly.
+
+For $\sigma>0$ put $h=\sqrt{4\sigma^2+\epsilon^2}$, $a^2=(h-\epsilon)/2$, $b^2=(h+\epsilon)/2$. The ellipse $(x_1,x_2)=(a\cos\zeta,b\sin\zeta)$ has $K_c=b\cos\zeta-ia\sin\zeta$, $\nu=\tfrac\epsilon2\sin2\zeta$ and $G=|K|^2=(h+\epsilon\cos2\zeta)/2$, and the ellipses foliate the plane outside the focal segment. At fixed $\zeta$ the inverse on $X^2+Y^2\le0.71^2$ is
+\begin{equation}\label{eq:inverse}
+\tau=\arcsin Y,\qquad \xi=\arctan\frac{Y\tanh\nu}{\sqrt{1-Y^2}}-\arcsin\frac{X}{\sqrt{\cosh^2\nu-Y^2}}.
+\end{equation}
+With $T_0=-X_\xi$, $U_0=X_\nu$ one has $T_0^2=\cosh^2\nu-X^2-Y^2$ and $\sin^2\xi+U_0^2=X^2+Y^2$. The branch through the centre has $T_0>0$ and $|\xi|,|\tau|\le\arcsin0.71<0.8$, and the density in $X,Y,\zeta$ is $G/(\lambda hT_0\sqrt{1-Y^2})$; so $(X,Y,\zeta)$ are regular coordinates of a solid torus including its centre, and the gradient of $X^2+Y^2$ vanishes only on the axis. Since $\cB_*\cdot\nabla\zeta=T_0/(2G)$, $|\cB_*|\ge T_0/(2\sqrt G)>0.16$~T. Any isometry preserving the pair preserves the unique critical ellipse, its centre and axes, so it is a diagonal sign change; the pressure cross term in $X=-\sin\xi\cosh\nu\cos\tau+\cos\xi\sinh\nu\sin\tau$ forces signs $(i,j,l)$ with $ij=l$. The vertical half-turn preserves the field, while $(1,-1,-1)$ and its composition with the half-turn reverse it.
+\end{proof}
+
+\begin{remark}
+The usual stellarator symmetry~\cite{dewar1998} is $(R,\phi,Z)\mapsto(R,-\phi,-Z)$ with the field reversed in the appropriate sense; it is a symmetry of the configuration in that standard sense. Lemma~\ref{lem:witness} concerns ordinary isometries that preserve the field itself, and the reflection is excluded only because it reverses the field.
+\end{remark}
+
+%---------------------------------------------------------------------
+\section{The main certificate}\label{sec:main}
+
+For the stored pressure $p(s)=\sum p_js^j$ put
+\begin{equation}\label{eq:label}
+a_p(s)=-2\lambda^2\mu_0\sum_{j\ge1}p_js^{j-1},\quad \widehat k=r\sqrt{a_p(s)},\quad t(s)=s\big(a_p(s)+0.49-a_p(1)\big),\quad k=\sqrt t.
+\end{equation}
+The \emph{matched label} of the DESC surface $s$ is the exact surface $X^2+Y^2=t(s)$; the DESC point $(r,\theta,\phi)$ is paired with the exact point with $(-X,Y)=(k\cos\theta,k\sin\theta)$ at the same $\phi$. Exact rational tests give $a_p>0.48$, $|0.49-a_p(1)|<10^{-9}$ and $t'>0.41$, so $t$ is an increasing bijection of $[0,1]$ and $|k-\widehat k|<10^{-9}$.
+
+\begin{theorem}[distance to the exact solution]\label{thm:main}
+The pairing above is a diffeomorphism from the DESC solid torus onto the exact tube $X^2+Y^2\le0.49$. It maps the DESC axis to the exact axis, every DESC surface to an exact flux surface, the wall to the wall, and preserves $\phi$. The rotational transform of the exact solution has positive shear, as does the reconstructed $\iota$. Writing $\Delta$ for the difference between a DESC quantity and the exact quantity at the paired point:
+\begin{enumerate}
+\item[(a)] \emph{Quantities determined by the computed geometry.}
+$|\Delta x|<65$~\textmu m, $|\Delta\cB|<0.18$~mT and $|\Delta\iota|<1.21\times10^{-4}$, uniformly on the solid torus. At the same spatial point (the exact formula continued where necessary), $|\cB-\cB_*|<0.09$~mT and $|p-p_*|<0.49$~Pa.
+\item[(b)] \emph{Stored profiles.} On matched labels the stored pressure, the enclosed toroidal flux $\Psi s$ and the stored enclosed current $I(s)$ differ from the exact profiles by less than $10^{-5}$~Pa, $10^{-12}$~Wb and $10^{-5}$~A.
+\end{enumerate}
+\end{theorem}
+
+The two groups mean different things. Group~(a) tests the solve: positions, the field and the transform depend on the computed coefficients $R,Z,L$. Group~(b) does not involve the computed geometry: the reconstruction reproduces $\Psi s$ and $I(s)$ by construction, and the matched label is defined from the stored pressure, so (b) certifies that the stored input profiles represent the exact profiles, which is a check of the benchmark set-up rather than of the solver. The pressure in~(b) is small partly because the label was chosen from the pressure; the same-point pressure error in~(a) is the independent comparison. The current bound concerns an integrated current, not the current density. The sharp numbers behind the rounded bounds are 59.6~\textmu m and 0.167~mT (\texttt{logs/bounds.txt}).
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.82\textwidth]{figures/fig2_budget.pdf}
+\caption{The six quantities whose uniform bounds produce Theorem~\ref{thm:main}(a): the two coordinate discrepancies, the pressure discrepancy, and the three volume-weighted field discrepancies (all in SI units). Light bars: largest value at 60{,}000 random points including the axis region and the wall (floating point, illustration). Dark bars: certified bounds over the whole solid torus. Each certified bound is about 1.9 times the largest sampled value, so the certificate is close to the true worst case.}\label{fig:budget}
+\end{figure}
+
+\subsection{From coordinate errors to a matching of solids}
+
+\begin{lemma}[coordinate Lipschitz bounds]\label{lem:lip}
+Holding $\phi$ fixed, on $2.2\le\sigma\le3.8$ one has $|\nu_\sigma|_\phi\le\epsilon^2/(2\sigma h)<0.061$ and $|(\log R)_\sigma|_\phi\le b/(ah)<1.28/4.4$, and $1.31<R,|K|<2.11$ on the enlarged tube. For two points at the same $\phi$ in the tube,
+\begin{equation}\label{eq:lip}
+|\Delta\sigma|\le\frac{|\Delta X|+(0.92/0.704)|\Delta Y|}{0.704-0.71(0.061)},\quad
+|\Delta\tau|\le\frac{|\Delta Y|}{0.704},\quad
+|\Delta R|\le\frac{2.11(1.28)}{4.4}|\Delta\sigma|,\quad |\Delta Z|\le\frac{|\Delta\tau|}{3.5}.
+\end{equation}
+\end{lemma}
+\begin{proof}
+Holding $\phi$ fixed gives $\tan\zeta=(a/b)\tan\phi$, and $R^{-2}=\cos^2\phi/a^2+\sin^2\phi/b^2$ gives the second bound. The map $\zeta\mapsto\phi$ at fixed $X,Y$ has positive derivative (its derivative on a level is $\phi_\zeta(T_0-X_\nu\nu_\sigma|_\phi)/T_0$) and degree one, so $(-X,Y,\phi)$ are global coordinates. Integrating along the straight segment between the two $(X,Y)$ values and using $|X_\tau|\le(\sin^2\xi+\sinh^20.54)^{1/2}<0.92$ and $T_0,\cos\tau>0.704$ gives~\eqref{eq:lip}.
+\end{proof}
+
+\begin{lemma}[sufficient tests]\label{lem:tests}
+Suppose on the whole DESC solid torus: $J>0$, $1.31<R<2.11$, $|Z|<0.224$; $|X+\widehat k\cos\theta|<34.6\times10^{-6}$ and $|Y-\widehat k\sin\theta|<19.7\times10^{-6}$; the $\theta$-derivatives of these two discrepancies are below $0.004$ and $0.0024$; and $|\cB-\cB_*|<0.00009$~T at the same point. Then the conclusions of Theorem~\ref{thm:main}(a) on matching, position and field hold.
+\end{lemma}
+\begin{proof}
+The range of $R$ places $\sigma=\Re(RK)$ between $1.31\sqrt{1.31^2-1.08}$ and $2.11\sqrt{2.11^2+1.08}$, so $|\xi|<2.1$; with $|\sin\xi|\le0.71$ this forces $|\xi|<0.8$, and $|\tau|<0.8$, which is the branch of Lemma~\ref{lem:witness} by positivity of $T_0=\cos\xi\cosh\nu\cos\tau+\sin\xi\sinh\nu\sin\tau$.
+
+\emph{Embedding.} At fixed $\phi$ compose the DESC disk with $(-X,Y)$. $J>0$ makes this a local diffeomorphism including the centre. On the boundary it differs from the positively parametrized circle of radius $0.7$ by less than $5\times10^{-5}$ in position and $0.005$ in derivative, so its polar angle is strictly increasing with degree one and the image curve is a simple radial graph. For a point off the curve, the winding number equals the sum of the local degrees of its preimages (integrate the argument form over the disk minus small circles about the finitely many preimages); all degrees are $+1$, so interior points have exactly one preimage and exterior points none, and by openness no interior parameter maps to the curve. Thus both charts are embeddings and the pairing is a diffeomorphism including the core.
+
+\emph{Position and field.} Using $36\times10^{-6}$ and $21\times10^{-6}$ (which absorb $|k-\widehat k|<10^{-9}$) in~\eqref{eq:lip} gives a separation below 65~\textmu m. Along the same segment $|dK/K|\le0.75|d\sigma|$, and differentiating~\eqref{eq:exact},
+\[
+|\Delta(\cB_{*R}+i\cB_{*\phi})|\le\frac{0.92(1.003)|\Delta\sigma|+1.15(|\Delta\tau|+0.75|\Delta\sigma|)}{2(1.31)},\qquad |\Delta\cB_{*Z}|\le\frac{36\times10^{-6}}{3.5}.
+\]
+Adding the same-point error gives 0.18~mT. No inverse of the linearized equilibrium operator is used.
+\end{proof}
+
+\subsection{From finite computations to the whole volume}
+
+\begin{lemma}[sampling with a proved tail]\label{lem:sampling}
+Let $f$ be real and $2\pi$-periodic, approximated within $T$ by a real trigonometric polynomial of degree $d$, and suppose $|f|\le G$ on an offset grid of $N$ equally spaced points. If $\beta=(\pi d/N)^2/2<1$ then $\|f\|_\infty\le(G+2T)/(1-\beta)$.
+\end{lemma}
+\begin{proof}
+For the approximant $P$, Bernstein's inequality gives $\|P'\|_\infty\le d\|P\|_\infty$ and hence $\|P''\|_\infty\le d^2\|P\|_\infty$~\cite{zygmund2002}. At a point where $|P|$ is maximal $P'=0$, and the nearest grid point is within $\pi/N$; Taylor's theorem gives $(1-\beta)\|P\|_\infty\le G+T$, and $\|f\|_\infty\le\|P\|_\infty+T$.
+\end{proof}
+
+If a periodic function extends holomorphically to the strip $|\Im\theta|<h$ and is bounded by $m$ on its edges, shifting the Fourier integral bounds its $j$-th coefficient by $me^{-h|j|}$; truncation at degree $d$ then costs at most $T(m,h,d)=2me^{-h(d+1)}/(1-e^{-h})$, and an $N$-point periodic mean has error at most $2m/(e^{hN}-1)$. In several variables the estimates are applied one variable at a time, holding the others real; for means the errors add, and for maxima Lemma~\ref{lem:sampling} is iterated.
+
+\paragraph{Grid enclosures.} Put $r=\cos\alpha$ and use the $768\times512\times512$ grid in $(\alpha,\theta,v)$ with a half-step offset in $\alpha$; the smallest $|r|$ exceeds $0.004$. Evenness in $\alpha$ and $(r,\theta)\mapsto(-r,\theta+\pi)$ restrict to $0<\alpha<\pi/2$, and the reversal $(\theta,v)\mapsto(-\theta,-v)$ (under which $R$ is even and $Z,L$ odd) restricts to $0\le v\le\pi$. The trial $g$ is a degree-eleven polynomial in $2s-1$ with exact decimal Chebyshev coefficients. \texttt{maketables.py} reads the stored values from a text export of the file made with \texttt{h5dump} (every value recovered bit for bit; see the reproducibility statement at the end), converts to exact fractions, expands the radial polynomials, and encloses every table entry by dyadics of denominator $2^{50}$. \texttt{grid.cpp} evaluates interval sums and products with integer endpoints, 128-bit intermediates and outward rounding; square roots are enclosed by integer squaring, $\Re K=\sqrt{(|w|+\Re w)/2}$ and $\Im K=\Im w/(2\Re K)$ for $w=R^2+\epsilon e^{iv}$, and trigonometric and hyperbolic functions use Taylor polynomials of degree 19 on arguments of modulus at most one with a remainder interval of radius $2^{-50}\ge e/20!$. The build uses the undefined-behaviour sanitizer and aborts on overflow. The test uses $J(\cB(g)-\cB_*)$ so that division by $J$ is deferred.
+
+\paragraph{Basic ranges.} Lemma~\ref{lem:sampling} with $T=0$ and degrees $(10,10,20)$, and $(30,30,60)$ for $J$, gives
+\begin{equation}\label{eq:ranges}
+\begin{gathered}1.31<R<2.11,\quad |Z|<0.224,\quad 0.063<J<0.136,\quad |A|<0.34,\quad |B|<0.257,\quad |C|<0.311,\\ |D|<0.213,\quad |E|<0.46,\quad |F|<1.5\times10^{-5},\quad |L_\theta|<0.365,\quad |L_\phi|<0.76.\end{gathered}
+\end{equation}
+
+\paragraph{Strip bounds.} For each series weight its absolute coefficients in one angle by $\cosh(h|j|)-1$, $\sinh(h|j|)$ or $e^{h|j|}$ to bound the change of the real part, the imaginary part and the modulus on the strip of half-width $h$. For products the real change and imaginary bounds are $x_ib_j+x_jb_i+x_ix_j+y_iy_j$ and $(b_i+x_i)y_j+(b_j+x_j)y_i$, with $x_i,y_i$ the first two strip bounds and $b_i$ the real modulus. On $h=0.1$ this gives $\Re J>0.02$, and $|U|<50$, $|W|<600$.
+
+\paragraph{Transform.} The two angular means are corrected by $4m/(e^{51.2}-1)$. The radial moment $\mean W$ vanishes wherever $\cos\alpha=0$ by signed-radius parity, so $\mean W/\cos\alpha$ is holomorphic and $|\cos\alpha|\ge\sinh0.1>0.1$ on the strip edges. Lemma~\ref{lem:sampling} in $\alpha$ with $(m,h,d)=(51,0.1,185)$ for $\mean U-0.6$ and $(6010,0.1,326)$ for $\mathcal M(g)$ gives
+\begin{equation}\label{eq:transform}
+\mean U>0.558,\qquad |\mathcal M(g)|<3.181\times10^{-8},\qquad |\iota-g|<5.70\times10^{-8}.
+\end{equation}
+(The quotient uses the certified $\mean U>0.6-0.0419$; the rounder $0.55$ would not imply the third bound.)
+
+\paragraph{Discrepancies.} For~\eqref{eq:exact} use half-width $0.25$: the tables give $\Re(R^2+\epsilon e^{iv})>0.2$, so the analytic square roots exist, $|X|<16$, and each discrepancy has strip modulus below 50. Iterating Lemma~\ref{lem:sampling} with $d=109$ and $T(50,0.25,109)$ gives, in millionths,
+\begin{gather*}
+|X+\widehat k\cos\theta|<34.54,\ \ |Y-\widehat k\sin\theta|<19.63,\ \ |\mu_0(p-p_*)|<0.609,\\
+|J\Delta\cB_R|<4.218,\ \ |J\Delta\cB_Z|<2.457,\ \ |J\Delta\cB_\phi|<2.880.
+\end{gather*}
+The $\theta$-derivative of a discrepancy with bound $b$ is at most $d(b+T)+2m\sum_{j>d}je^{-hj}$, which gives the derivative tests. The Euclidean norm of the last three, plus $M|\iota-g|\sqrt{C^2+D^2}$, divided by $\min J$, is below $0.088$~mT. This verifies Lemma~\ref{lem:tests}.
+
+\paragraph{Shear.} For $F$ a function of $s=\cos^2\alpha$, $F_\alpha$ vanishes at multiples of $\pi/2$ and $|\sin2\alpha|$ is at least $4/\pi$ times the distance to them, so $\|F_s\|_\infty\le\frac\pi4[d^2(b+T)+2m\sum_{j>d}j^2e^{-hj}]$. This gives $|\iota_s-g_s|<0.0053$.
+
+\subsection{Profiles of the exact solution}
+
+Let $\Phi(t)$ be the enclosed toroidal flux and $I_*(t)$ the enclosed current of the exact solution. With $f(z)=1/\big(h(S+\arcsin z)\sqrt{1-z^2}\big)$, $D_*(t)=\mean{f(\sqrt t\cos w)}_w$ and $N_*(t)=\mean{(\cosh^2\nu-t)^{-1/2}}_\zeta$,
+\begin{equation}\label{eq:profiles}\begin{gathered}
+\frac{d\Phi}{dt}=\frac\pi{2\lambda}D_*,\qquad \iota_*=\frac{N_*}{D_*},\\
+\frac{\mu_0I_*}{2\pi}=t\Big\langle\frac{\sin^2w}{2}f(\sqrt t\cos w)+\frac{(1-t)\cos^2w}{\lambda^2(1-t\cos^2w)^{3/2}}\Big\rangle_w.
+\end{gathered}\end{equation}
+\emph{Proof sketch.} With $X=-\sqrt t\cos\chi$, $Y=\sqrt t\sin\chi$, one has $\cB_*^\chi=\sqrt{1-Y^2}$ and $\cB_*^\zeta=T_0/(2G)$, and the one-form $\frac{2G}{hT_0}d\zeta-\frac1{h\sqrt{1-Y^2}}d\chi$ on each torus is closed and annihilates the field. Its periods are $2\pi N_*$ (longitude; the term in $\epsilon\cos2\zeta/h$ averages out under $\zeta\mapsto\pi/2-\zeta$) and $-2\pi D_*$ (meridian, on the cut $\zeta=0$ with $\sin\xi=\sqrt t\cos w$, $\cos\xi\sin\tau=\sqrt t\sin w$). This gives the transform; integrating the longitudinal flux on the cut gives $\Phi'$, and integrating $\cB_{*R}R_w+(X/\lambda)Z_w$ on the cut gives $I_*$.
+
+\texttt{profiles.py} evaluates~\eqref{eq:profiles} as power series in $t$ truncated at $j<90$, with tails bounded via $|f|<1$ on $|z|=0.95$ and $z_0=0.5/0.95^2$, a 1024-point mean for $N_*$ with strip error below $10^{-77}$ per coefficient, and 384-bit ball arithmetic; polynomials on $[0,1]$ are bounded on eight subintervals. It gives the profile bounds of Theorem~\ref{thm:main}(b). With $D_*>1/8$, $8|gD_*-N_*|<0.00012$ and~\eqref{eq:transform} give $|\Delta\iota|<1.21\times10^{-4}$. Also $|g_s-0.50|<0.22$, $8|(gD_*-N_*)_s|<0.0016$ and $|(D_*)_s|<0.048$, so $|(\iota_*)_s-g_s|<0.00165$, and both transforms have strictly positive shear, also in physical flux. If equal normalized flux is preferred to the pressure-defined label, $|\Phi(t(s))/\Phi(0.49)-s|<5.1\times10^{-11}$, which changes the scalar profile errors by at most $5.1\times10^{-11}$ times the slope bounds 21000~Pa, 225000~A and 0.73. This completes the proof of Theorem~\ref{thm:main}. \qed
+
+\begin{remark}[$\mu_0$ convention]\label{rem:mu0}
+The current bound depends on the value of $\mu_0$ used to interpret the file. With $\mu_0=4\pi\times10^{-7}$ instead of the CODATA 2022 value fixed above, the stored current differs from the exact current by about $3\times10^{-5}$~A rather than $10^{-5}$~A. All other bounds are unaffected at the stated precision.
+\end{remark}
+
+%---------------------------------------------------------------------
+\section{Perturbation budgets}\label{sec:pert}
+
+The exact witness stays fixed; the numerical input changes and every internal surface may move. Let a tilde denote a perturbed disk chart and angle correction of the same form, and suppose, with $0\le e,\ell,f\le0.001$: each of $(R,Z)$, $(A,B)$, $(C,D)$, $(E,F)$ changes by at most $e$ metres; $|\Delta L_\theta|,|\Delta L_\phi|\le\ell$; $|\Delta\Psi|\le f\Psi$; $|\Delta I(s)|\le is$~A and $|\Delta p(s)|\le p_e$~Pa. For a change of spectral coefficients, absolute coefficient sums of the differentiated series supply these bounds. A wall tolerance alone gives no bound on interior derivatives. Put $a=0.427$, $c=0.378$, $z=2.17$, $j=0.063$, $b=0.51$, $m=0.01256$ (bounds for $|(A,B)|$, $|P|$, $|T|$, $\min J$, $|\cB|$, $M$) and
+\begin{equation}\label{eq:pert}
+\begin{aligned}
+d_J&=eac+(2.11+e)\big((a+c)e+e^2\big),& j_1&=j-d_J,\\ U_1&=\frac{0.55j-2ce-e^2}{j+d_J},&
+d_S&=7e+\ell(c+e)+1.365(2e)+\ell(z+2e),\\ d_0&=\frac{md_S+bd_J}{j_1},&
+d_1&=\frac{\frac{\mu_0(i+225000f)}{6.28318(1-f)}+d_0(c+e)+be}{U_1}.
+\end{aligned}
+\end{equation}
+
+\begin{theorem}[budgets]\label{thm:pert}
+Under these hypotheses the same exact witness is matched to the perturbed reconstruction with errors at most $65\times10^{-6}+e$~m in position, $0.00018+(1+f)(d_0+d_1(c+e)/j_1)+bf$~T in field and $10^{-5}+p_e$~Pa in pressure; matched flux and current errors grow by at most $f\Psi s$ and $is$. If the perturbed pressure drop is positive, rescaling the witness by $x\mapsto lx$, $\cB\mapsto\gamma\cB$, $p\mapsto\widetilde p(1)+\gamma^2p_*$ with $\gamma^2=(\widetilde p(0)-\widetilde p(1))/(p_*(0)-p_*(1))$ and $l^2=\widetilde\Psi/(\gamma\Phi(0.49))$ matches total flux and both endpoint pressures exactly, at an extra cost of $2.13|l-1|$, $0.51|\gamma-1|$ and $|\widetilde p(1)|+16000|\gamma^2-1|$; for the stored file this gives 66~\textmu m and 0.181~mT. For a filament coil $c(t)$ with current $I_c$ at distance at least $d$ from the evaluation points, a change $(\Delta c,\Delta I_c)$ adds at most
+$\frac{\mu_0}{4\pi}\Big(\frac{|\Delta I_c|(L_c+v_c)+|I_c|v_c}{(d-b_c)^2}+\frac{2|I_c|L_cb_c}{(d-b_c)^3}\Big)$
+to the direct field, with $b_c=\|\Delta c\|_\infty+\|\Delta x\|_\infty<d$, $v_c=\int|\Delta c'|$, $L_c=\int|c'|$.
+\end{theorem}
+
+\begin{proof}
+Expanding the determinant gives $|\Delta J|\le d_J$; pointwise $\widetilde U\ge(|P|^2-2ce-e^2)/(J+d_J)$, and averaging with~\eqref{eq:transform} gives $\mean{\widetilde U}\ge U_1$ (here $0.55<0.558$). With the old flux and transform the braces in~\eqref{eq:field} change by at most $d_S$, so the field changes by at most $d_0$. The current moment target changes by the first term of $d_1$'s numerator and the modified vectors contribute $d_0(c+e)+be$; by~\eqref{eq:iota}, $Mr|\Delta\iota|\le d_1$ with no division at the axis, and the transform correction costs $d_1(c+e)/j_1$. Rescaling to the new flux and the triangle inequality give the field bound. For embedding, on segments joining corresponding points $1.30<R<2.12$, $0.78<|K|<2.37$, $|\nu|\le0.54$, and the first and second derivatives of $(-X,Y)$ in $(R,Z)$ are bounded by 12 and 150, so the boundary curve moves by at most $12e$ in position and $(150c+12)e$ in derivative, preserving the winding argument (with radius $0.72$ if needed, where $|\xi|,|\tau|<0.81$ and $T_0>0.69$). The rescaling identities follow because force and pressure gradient both scale by $\gamma^2/l$, flux by $\gamma l^2$ and circulation by $\gamma l$; for the file $|\gamma^2-1|<1.34\times10^{-9}$ and $|l-1|<4\times10^{-10}$. The coil estimate follows from $\|D(y/|y|^3)\|=2/|y|^3$ and the segment estimate.
+\end{proof}
+
+\begin{table}[ht]
+\centering\small
+\caption{Example budgets from \texttt{perturb.py} ($e=\ell=f$ for tabulation only). These are worst-case allowances, not predicted changes; they grow quickly, and at $e=10^{-3}$ the field allowance is a substantial fraction of $|\cB|$.}\label{tab:pert}
+\begin{tabular}{rrrrrr}
+\toprule
+$e=\ell=f$ & $i$ (A) & $p_e$ (Pa) & Position (\textmu m) & Field (mT) & Pressure (Pa)\\
+\midrule
+0 & 0 & 0 & 65 & 0.180 & 0.00001\\
+0 & 100 & 0 & 65 & 0.399 & 0.00001\\
+0 & 0 & 100 & 65 & 0.180 & 100.00001\\
+$10^{-5}$ & 10 & 10 & 75 & 1.166 & 10.001\\
+$10^{-4}$ & 100 & 100 & 165 & 10.122 & 100.001\\
+$10^{-3}$ & 1000 & 1000 & 1065 & 109.039 & 1000.001\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For scale: 65~\textmu m is a few parts in $10^4$ of the minor radius (0.2--0.4~m across the elongated cross-section), and 0.18~mT is about $1.1\times10^{-3}$ of the smallest exact field strength $0.16$~T. A sup-norm field bound of this kind does not control field-line topology; resonant perturbations near rational surfaces (the transform here crosses $\iota=6$) can open islands in a perturbed field, and Theorem~\ref{thm:pert} says nothing about that.
+
+%=====================================================================
+\part{Keeping every computed surface}
+
+In this part $X$ denotes a general tube embedding, $\zeta$ its longitudinal angle and $J$ the volume density in $(s,\theta,\zeta)$; for the DESC file $\zeta=\phi$ and this $J$ is half the $J$ of Part~I. $B$ denotes a vector field.
+
+\section{The angular equations on prescribed tori}\label{sec:H}
+
+Let $X$ be a smooth embedding of the closed unit disk times a circle, with disk coordinates $(x,y)=\rho(\cos\theta,\sin\theta)$, $s=\rho^2$, and $\zeta\in\mathbb R/2\pi$. Write $E=(X_\theta/\rho,X_\zeta)$, $G=E^{\mathsf T}E$, $J=|\det(X_x,X_y,X_\zeta)|/2$ and $M=JG^{-1}$; these are smooth in signed polar coordinates and $G$, $M$ are uniformly positive definite, also at $\rho=0$. A bar denotes the normalized average over both angles and $\|\cdot\|_2$ the corresponding norm at fixed radius.
+
+\begin{proposition}\label{prop:H1}
+For smooth $Q(s),C(s)$ with $C(0)=0$ there is exactly one smooth field $B$ tangent to the tori with
+\begin{equation}\label{eq:H1}
+\nabla\cdot B=0,\qquad (\nabla\times B)\cdot\nabla s=0,\qquad \overline{JB^\zeta}=Q,\qquad \overline{B\cdot X_\theta}=C.
+\end{equation}
+Its toroidal flux is $\Phi(s)=2\pi\int_0^sQ$ and its enclosed current is $2\pi C(s)/\mu_0$. It satisfies $(\nabla\times B)\times B=\mathcal A\nabla s$ with $\mathcal A$ smooth on the whole tube, and an exact equilibrium on these tori with pressure $p(s)$ and these data exists if and only if $\mathcal A=\mu_0p'(s)$. Conversely, every smooth equilibrium tangent to the tori with $p$ constant on each torus satisfies~\eqref{eq:H1} for its own $Q,C$.
+\end{proposition}
+
+\begin{proof}
+Put $u=\rho B^\theta$, $v=B^\zeta$ and $\alpha=G(u,v)^{\mathsf T}$. For $\rho>0$ the first two equations become $\partial_\theta(M\alpha)_1+\rho\partial_\zeta(M\alpha)_2=0$ and $\partial_\theta\alpha_2-\rho\partial_\zeta\alpha_1=0$; hence the averages of $JB^\zeta$ and of the circulation are independent of $\zeta$, giving flux and current. Write $\alpha=(C/\rho,0)^{\mathsf T}+U_\rho(h,b)$ with $U_\rho(h,b)=(h_\theta,b(\zeta)+\rho h_\zeta)^{\mathsf T}$ and $\mean h_\theta=0$; the divergence equation and the flux condition are equivalent to the weak form
+\begin{equation}\label{eq:H3}
+\overline{U_\rho(f,c)\cdot M\alpha}=Q\bar c\quad\text{for all test pairs }(f,c),
+\end{equation}
+and positivity gives uniqueness. Existence and regularity through the axis are Lemma~\ref{lem:reg}. Tangency of the force: the field and curl are tangent on regular tori, so the force covector has zero $\zeta$ component and disk components $(F_x,F_y)$ with $xF_y=yF_x$; smooth division gives $F=(x,y)H$ with $H$ smooth and $\mathcal A=H/2$. For an equilibrium the curl is tangent where $B\ne0$, on the interior of the zero set trivially, and everywhere by continuity.
+\end{proof}
+
+\begin{lemma}[regularity through the axis]\label{lem:reg}
+The solution of~\eqref{eq:H3} exists and $B$ is smooth in Cartesian coordinates, including the axis.
+\end{lemma}
+\begin{proof}
+Solve~\eqref{eq:H3} in real Fourier polynomials with both frequencies at most $m$, for $-1\le\rho\le1$ with $C/\rho$ extended by zero at $\rho=0$. The matrix is positive definite since $\|U_\rho(h,b)\|_2^2=\|h_\theta\|_2^2+\rho^2\|h_\zeta\|_2^2+\|b\|_2^2$, and testing with the solution bounds these norms independently of $m$. \emph{Induction order:} for each radial order $k$, first all angular derivatives at order $k$ are bounded, then $k$ increases. An angular derivative is handled by integrating by parts against differentiated tests (which stay in the finite space); the extra terms carry derivatives of $M$ and lower angular orders. A radial derivative on the trial operator produces $(0,h_\zeta)$ of lower radial order, controlled by $\|\partial_\theta h_\zeta\|_2$; a radial derivative on the test operator produces $(0,f_\zeta)$, which is moved by parts in $\zeta$ onto lower radial order, with $\|f\|_2\le\|f_\theta\|_2$. Testing the differentiated system with the differentiated solution closes the bound by coercivity. Fourier summation with two spare derivatives gives uniform bounds on all derivatives of $h,b$, and a diagonal subsequence converges smoothly to a solution.
+
+At $\rho=0$, $J$ and $G_{22}$ are independent of $\theta$, so $u(0)$ is independent of $\theta$; $\alpha_2(0)$ is independent of $\theta$ and $\alpha_1(0)$ has zero mean; eliminating $v$, the vanishing mean of $G_{12}(0)$ and $G_{11}-G_{12}^2/G_{22}>0$ give $u(0)=0$, so $B^\theta=u/\rho$ is smooth in signed polar coordinates, and uniqueness gives invariance under $(\rho,\theta)\mapsto(-\rho,\theta+\pi)$. Finally, from $\partial_\theta(B\cdot X_\zeta)=\partial_\zeta(B\cdot X_\theta)$ and $\partial_\theta(JB^\theta)=-\partial_\zeta(JB^\zeta)$, induction shows the coefficient of $\rho^j$ in each component is a trigonometric polynomial of frequencies at most $j$ and parity $j$, which are exactly the restrictions of homogeneous polynomials of degree $j$; each Cartesian derivative costs at most one power of $\rho$, so $B$ is Cartesian smooth.
+\end{proof}
+
+\paragraph{Cost of an angular correction.} For a smooth divergence-free tangent approximation $B_0$ with averages $Q_0,C_0$, write $mI\le M\le LI$, $G\ge gI$ and $\Omega=\partial_\theta(B_0\cdot X_\zeta)-\partial_\zeta(B_0\cdot X_\theta)$. Define recursively over angular multi-indices of order at most two
+\[
+b_\beta=\sqrt L\Big(\frac{\|\partial^\beta\Omega\|_2}\rho+\mathbf1_{\beta=0}\frac{|C_0-C|}\rho\Big)+\mathbf1_{\beta=0}\frac{|Q_0-Q|}{\sqrt m}+\sum_{\gamma<\beta}\binom\beta\gamma\frac{\|\partial^{\beta-\gamma}M\|_\infty}m b_\gamma.
+\]
+Then $\sup_{\theta,\zeta}|B-B_0|\le\sqrt{13/(mg)}\big(\sum_{|\beta|\le2}\frac{2!}{(2-|\beta|)!\beta!}b_\beta^2\big)^{1/2}$. (The curl correction $(-\rho\partial_\zeta,\partial_\theta)^{\mathsf T}(\partial_\theta^2+\rho^2\partial_\zeta^2)^{-1}\Omega$ has norm at most $1/\rho$ per mode; the remainder lies in the test space and is controlled by~\eqref{eq:H3}; Fourier summation uses $\sum_{k\in\mathbb Z^2}(1+|k|^2)^{-2}\le13$.) This bounds the cost of restoring the angular equations, but the normal identity $\mathcal A=\mu_0p'$ remains an exact requirement: an approximate field with small residual in that identity proves nothing, and a counterexample is easy to build by perturbing an equilibrium by $\varepsilon V$ with $JV^\theta=f_\zeta$, $JV^\zeta=-f_\theta$ and $\overline{fW}=0$ for $W=\partial_\theta(X_\theta\cdot X_\zeta/J)-\partial_\zeta(|X_\theta|^2/J)$, which keeps $Q$, $C$ and $p$ while breaking force balance. Multiplying a field by a surface function $\sqrt{g(s)}$ preserves field lines and changes the force by $(gA-g'D)\nabla s$, $D=|B|^2/2$, but cannot remove a normal curl.
+
+%---------------------------------------------------------------------
+\section{An axis identity for any equilibrium on prescribed tori}\label{sec:axis}
+
+Let $X(x,y,\zeta)$ be a smooth tube chart with $J=\det(X_x,X_y,X_\zeta)/2>0$. A subscript $j$ on a scalar or on $X$ denotes the coefficient of $\rho^j$ (no factorials). Write $\mean\cdot$ for the mean in $\theta$ in this section, and set
+\[
+A=|X_\theta/\rho|^2/J,\qquad K=(X_\theta/\rho)\cdot X_\zeta/J,\qquad H=|X_\zeta|^2/J.
+\]
+$J_0$ and $H_0$ depend only on $\zeta$. Define $T=X_1\cdot\partial_\zeta X_0/J_0$ (so $\partial_\theta T=K_0$), $L=\partial_\zeta T-H_1$,
+\[
+a=\mean{A_0-K_0^2/H_0}>0,\quad e=\mean{K_1+K_0L/H_0},\quad U=1/a,\quad V=\mean{H_2-L^2/H_0}-e^2/a,
+\]
+\[
+R=\tfrac12\Big\langle\frac{TL}{H_0}-\frac{X_1\cdot\partial_\zeta X_1+2X_2\cdot\partial_\zeta X_0-J_1T}{J_0}\Big\rangle .
+\]
+For a field satisfying~\eqref{eq:H1} put $u=JB^\theta$, $v=JB^\zeta$, $Q(s)=\mean v$, $C(s)=\mean{B\cdot X_\theta}$, $q=Q(0)$, $c=C'(0)$, and let $\mathcal A_0(\zeta)$ be the axis value of $\mathcal A$.
+
+\begin{lemma}[axis identity]\label{lem:AX}
+For every smooth field satisfying the first two equations of~\eqref{eq:H1}, at every $\zeta$,
+\begin{equation}\label{eq:AX}\tag{AX}
+J_0\mathcal A_0+H_0\,q\,Q'(0)+U\,c^2+(V+\partial_\zeta R)\,q^2=0 .
+\end{equation}
+For an equilibrium, $\mathcal A_0=\mu_0p'(0)$ is constant along the axis.
+\end{lemma}
+
+\begin{proof}
+With $\alpha_i=B\cdot X_i$ one has, off the axis, $\partial_\theta u+\partial_\zeta v=0$, $\partial_\theta\alpha_\zeta=\partial_\zeta\alpha_\theta$, $\alpha_\theta=\rho^2Au+\rho Kv$ and $\alpha_\zeta=\rho Ku+Hv$. Write $b=u_0(\zeta)$, so $v_0=q$. At first order closedness gives $H_0v_1+K_0b=qL$, and the next coefficient of $\mean{\alpha_\theta}$ gives $c=ab+eq$. The $\theta,\zeta$ components of $J\nabla\times B$ are $\partial_\zeta\alpha_s-\partial_s\alpha_\zeta$ and $\partial_s\alpha_\theta-\partial_\theta\alpha_s$; both have $\theta$-independent limits, the second equal to $c$. Let $l$ be the constant radial coefficient of $\mean{\alpha_s}$. Taking the $s$ component of the force and letting $\rho\to0$,
+\[
+0=J_0\mathcal A_0+bc+q\big(H_0Q'(0)+\mean{H_1v_1+H_2q+K_0u_1+K_1b}-\partial_\zeta l\big),
+\]
+where $\mean{v_2}=Q'(0)$. Divergence and integration by parts give $\mean{K_0u_1}=\partial_\zeta\mean{Tv_1}-\mean{(\partial_\zeta T)v_1}$; expanding $\alpha_s=(uX_\theta+vX_\zeta)\cdot X_\rho/(2\rho J)$ gives $2l=\mean{Tv_1}+q\mean{(X_1\cdot\partial_\zeta X_1+2X_2\cdot\partial_\zeta X_0-J_1T)/J_0}$ (the term in $b$ is a derivative of $|X_1|^2$ and averages to zero), and $\mean{TK_0}=0$ gives $\mean{Tv_1}-l=qR$. Finally $bc+q\mean{-Lv_1+H_2q+K_1b}=b(c+qe)+q^2\mean{H_2-L^2/H_0}=Uc^2+Vq^2$.
+\end{proof}
+
+\paragraph{Positive control on the exact solution.} Identity~\eqref{eq:AX} is intricate, and an error in a coefficient of $R$ or $V$ would invalidate everything that follows. We therefore evaluated it where it must hold: on the exact surfaces of Lemma~\ref{lem:witness}, using the explicit chart $(x,y,\zeta)\mapsto$ the point with $(-X,Y)=(x,y)$ on the ellipse parameter $\zeta$ given by~\eqref{eq:inverse}, and two further charts of the same surfaces: one with a $\zeta$-dependent poloidal rotation and nonuniform longitude, and one in which the longitude is also sheared across the disk so that the disks are not orthogonal to the axis and $\partial_\zeta R\ne0$ (in the first two charts $\partial_\zeta R$ vanishes). The coefficients $q,Q'(0),c$ were computed directly from the exact field~\eqref{eq:exact} by contravariant decomposition and radial extrapolation, and $\mu_0p'(0)=-1/(2\lambda^2)$ in these charts. The program \texttt{ax\_independent.py} implements the definitions above from scratch in 40-digit floating point (it shares no code with the certificate programs). At four longitudes in each chart the four terms of~\eqref{eq:AX} are of size $2$--$8\times10^{-3}$ and their sum is below $7.3\times10^{-15}$, a relative residual of at most $1.1\times10^{-12}$, consistent with the extrapolation error. The four-longitude matrix of Section~\ref{sec:obs} built from the exact surfaces has smallest singular value below $10^{-40}$ in every chart. This is floating-point evidence, not a proof, but it would detect any error in the coefficients of~\eqref{eq:AX}.
+
+%---------------------------------------------------------------------
+\section{The computed surfaces admit no active core}\label{sec:obs}
+
+\begin{theorem}[nonexistence on the exact computed tori]\label{thm:obs}
+Read the stored geometry coefficients of the archived DESC file as exact numbers. There is no smooth equilibrium, defined on any neighbourhood of the axis, that is tangent to the resulting tori, has pressure constant on each torus, and whose field is not identically zero near the axis. Equivalently, every such equilibrium vanishes on an open tube about the axis and has constant pressure there. This holds for all pressure, flux and current profiles and all magnetic angles, and is insensitive to relabelling the tori.
+\end{theorem}
+
+This is a statement about the exact surfaces, not about the quality of the computation; Section~\ref{sec:diagnostic} shows how nearly they are compatible. It does not concern the outer wall alone: keeping the wall and letting the interior surfaces move is a different and open problem. The only equilibrium it leaves on the computed tori near the axis is the trivial one.
+
+\paragraph{The determinant.} For an equilibrium, Lemma~\ref{lem:AX} says that the vector $(\mu_0p'(0),qQ'(0),c^2,q^2)$ is annihilated by the four functions
+\begin{equation}\label{eq:G}\tag{G}
+J_0,\quad H_0,\quad U,\quad V+\partial_\zeta R
+\end{equation}
+of $\zeta$. If these are linearly independent, all four coefficients vanish, and in particular $q=0$. For the file, \texttt{axis\_exact.py} evaluates the four functions at the longitudes with $(\cos2\zeta,\sin2\zeta)=(1,0),(0,1),(-1,0),(3/5,4/5)$ entirely in rational arithmetic, from the binary64 coefficients and the Zernike polynomials converted to Cartesian form, retaining disk degree and longitudinal degree three (which suffice: one disk derivative is needed through degree two and at most three longitudinal derivatives enter $\partial_\zeta R$), with exact division of truncated series and exact poloidal averages (the averages are of quadratics in $\cos\theta,\sin\theta$). It reads no field, current or pressure data. The determinant $D$ of the resulting $4\times4$ matrix satisfies
+\[
+-3898239143035<10^{15}D<-3898239143034 .
+\]
+A second program, \texttt{axis\_cert.py}, uses a different matrix (Fourier moments $n=0,\dots,3$ of the four functions in $2\zeta$, with complex-ball strip bounds and quadrature tails) and encloses its determinant in $(-2.582,-2.581)\times10^{-5}$. A third, floating-point implementation written from the definitions (\texttt{ax\_columns.py}) gives $D=-0.003898239143034865$. These are separate evaluations of the same identity; they do not validate~\eqref{eq:AX} itself, which rests on the proof of Lemma~\ref{lem:AX} and the positive control in Section~\ref{sec:axis}. Interval arithmetic in \texttt{axis\_exact.py} shows that $D\in(-0.0063,-0.0015)$ when every local Taylor coefficient of $R,Z$ of total degree at most three at the four longitudes (in Cartesian disk variables and the longitudinal increment) is changed independently by up to $10^{-6}$~m; at $10^{-5}$~m the enclosure contains zero. This tolerance is on derivatives, not on positions.
+
+\begin{lemma}[flat fields]\label{lem:flat}
+If~\eqref{eq:G} is linearly independent, every smooth equilibrium tangent to the tori with $p$ constant on each torus vanishes on an open tube about the axis.
+\end{lemma}
+
+\begin{proof}
+Let $P$ and $D$ be the solutions of Proposition~\ref{prop:H1} with $(Q,C)=(1,0)$ and $(0,s)$, and put $q(s)=Q(s)$, $d(s)=C(s)/s$, both smooth. By uniqueness $B=qP+dD$; $D$ vanishes on the axis. With $\mean\cdot$ the poloidal mean at fixed $\zeta$, put $j=\mean J$, $l=\mean{J|P|^2}$, $m=\mean{J|D|^2}$, $k=\mean{JP\cdot D}$, and let $f,g,h$ be the coefficients of $q^2,d^2,qd$ in $-\mean{J\mathcal A[qP+dD]}$ for constant amplitudes. Since $(\nabla s\times P)\times B=-(P\cdot B)\nabla s$, the normal equation for variable amplitudes is
+\begin{equation}\label{eq:G1}
+0=j\mu_0p'+fq^2+gd^2+hqd+lqq'+mdd'+k(qd)'.
+\end{equation}
+At $s=0$: $j=J_0$, $l=H_0$, $k=m=0$, $f=V+\partial_\zeta R$, $g=U$, $h=0$, and $m/s\to U$ (for $D$ the leading coefficients are $b=1/a$ and $v_1=-K_0b/H_0$). By~\eqref{eq:AX} and independence, $q(0)=0$. Since $J_0,H_0,U$ are independent, three evaluations in $\zeta$ give a matrix in $(j,l,m/s)$ invertible near $s=0$; solving~\eqref{eq:G1} for $(\mu_0p',qq',sdd')$ gives
+\[
+qq'+a_1(qd)'=O(q^2+sd^2+s|qd|),\qquad sdd'+a_2(qd)'=-d^2+O(q^2+sd^2+s|qd|),
+\]
+with $a_i$ smooth and $O(s)$ because $k(0)=0$, using $g-m/s=O(s)$ and $h=O(s)$. Put $E=q^2+sd^2+2(a_1+a_2)qd$. For small $s$, $2s|qd|\le\sqrt s(q^2+sd^2)$ gives $E\ge(q^2+sd^2)/2$, and $E'\le-d^2+C(q^2+sd^2+|qd|)\le C_1E$ after absorbing $C|qd|\le d^2/2+C^2q^2/2$. Since $E(0)=0$, Grönwall's inequality gives $E\equiv0$, so $q=d=0$ and $B=0$ on a tube; then $\nabla p=0$ there.
+\end{proof}
+
+Theorem~\ref{thm:obs} follows from the determinant and Lemma~\ref{lem:flat}; $B$ on the axis equals $q\,\partial_\zeta X_0/J_0$. The tube in Lemma~\ref{lem:flat} has no specified size. The argument needs the chart to be $C^4$ near the axis and the field $C^2$; we state it for smooth data.
+
+\begin{corollary}[prescribed foliations]\label{cor:dense}
+In the smooth topology on oriented embeddings of the solid torus, the set of embeddings whose tori admit no equilibrium with active core (in the sense of Theorem~\ref{thm:obs}) contains an open dense set. This remains true among embeddings with a fixed parametrized core and a fixed outer wall, using changes supported near the core.
+\end{corollary}
+
+\begin{proof}
+Nonvanishing of the four-point determinant is open. For density, vary the first transverse derivatives at three longitudes: with $r_1,r_2$ the singular values of their projection onto the normal plane of the axis and $w=|\partial_\zeta X_0|$, $J_0=wr_1r_2/2$, $H_0=w^2/J_0$ and $U=2J_0/(r_1^2+r_2^2)$, so the rows $(J_0,H_0,U)$ span three dimensions even at fixed $w$; a polynomial vanishing on an open set vanishes identically, so arbitrarily small changes make the three-row minor nonzero. At the fourth longitude change $X_3$ by $\delta(x^2+y^2)(xX_x+yX_y)$ near that point; this changes $J_2$ by $4\delta J_0$ and $H_2$ by $-4\delta H_0$ and leaves the first three columns fixed, so the determinant has nonzero slope in $\delta$. Smooth cutoffs with disjoint supports make all changes small in any finite derivative norm, and small $C^1$ changes preserve embedding.
+\end{proof}
+
+Corollary~\ref{cor:dense} shows that Theorem~\ref{thm:obs} is the expected behaviour of a prescribed foliation, in the spirit of Grad's observation that nested three-dimensional equilibria are overdetermined. Any exact foliation, such as the witness's, satisfies~\eqref{eq:AX} with $q\ne0$ and therefore has a dependent family~\eqref{eq:G}.
+
+%---------------------------------------------------------------------
+\section{How nearly compatible are the computed surfaces?}\label{sec:diagnostic}
+
+Theorem~\ref{thm:obs} is a yes--no statement about exact numbers. A user needs to know how far from ``yes'' the file is. Two scale-free measures are natural, and both are computed in under a second by \texttt{ax\_columns.py} for any DESC output whose profiles are stored as power series in $s$.
+
+\emph{(i) Relative axis residual.} Insert the file's own profiles into~\eqref{eq:AX}: $\mu_0p'(0)=\mu_0p_1$, $q=\Psi/(2\pi)$, $Q'(0)=0$, $c=\mu_0I'(0)/(2\pi)$. For the benchmark file the residual divided by the largest of the four terms is $2.49\times10^{-3}$, $1.48\times10^{-4}$, $2.48\times10^{-3}$ and $3.30\times10^{-4}$ at the four longitudes, and at most $2.5\times10^{-3}$ along the whole axis (Figure~\ref{fig:axis}). For the exact surfaces it is about $10^{-12}$.
+
+\emph{(ii) Distance from singularity.} After normalizing each column of the four-point matrix to unit length its singular values are $2.0$, $0.12$, $0.077$ and $2.8\times10^{-4}$. The last number is a relative distance from the nearest matrix with dependent columns; the corresponding condition number is about $7.1\times10^3$. Neither number translates directly into a realizable change of the surfaces.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_axis.pdf}
+\caption{Left: the four geometric axis functions~\eqref{eq:G} of the DESC surfaces over one field period, each scaled by its maximum. Right: the residual of~\eqref{eq:AX} with the file's own profiles, relative to its largest term, along the axis (line), compared with the exact witness surfaces (points, $\approx10^{-12}$). The computed surfaces miss the identity by at most 0.25\%; exact arithmetic nevertheless proves that no active core fits them exactly.}\label{fig:axis}
+\end{figure}
+
+The longitudinal mean of~\eqref{eq:AX} for the file is $1.199\times10^{-6}$~T$^2$m$^3$, which could be removed by changing $p'(0)$ by $-26.72$~Pa per unit $s$, about $0.15\%$ of $|p'(0)|\approx1.74\times10^4$~Pa; no single change satisfies all four longitudes. So the computed surfaces have a small but nonzero relative defect in the axis identity, a fraction of a percent, as one expects from an accurate solution of a problem whose exact solution exists nearby. The nonzero determinant is a rigorous fact about the exact rational surfaces, and its robustness margin ($10^{-6}$~m per Taylor coefficient) is far below the 65~\textmu m positional agreement of Theorem~\ref{thm:main}. Theorems~\ref{thm:main} and~\ref{thm:obs} are therefore compatible: the computation is close to an exact equilibrium, whose surfaces differ slightly, in their third derivatives near the axis, from the computed ones. We did not test other files or resolutions; whether the residual shrinks under resolution refinement, which would make (i) a convergence diagnostic, is a natural next test.
+
+%=====================================================================
+\section{What a user of the certificate can infer}\label{sec:use}
+
+A computed shape can be accurate to tens of micrometres while its near-axis derivatives are incompatible with any exactly force-balanced core. Requiring the precise numerical foliation would reject this benchmark even though an exact equilibrium lies within the stated distance; conversely, a small force residual at sample points supplies neither the distance bounds nor the obstruction. A new calculation near this benchmark can be tested with Theorem~\ref{thm:pert}, or directly by repeating the coordinate and field discrepancy computations together with the strip and regularity checks. A calculation with no known exact solution nearby needs a different witness or a constructive existence argument; Part~I does not provide one.
+
+\paragraph{Reusing the method.} To certify another file one must (1) supply an exact comparison equilibrium and its inverse coordinates, (2) recompute the strip bounds and degrees in \texttt{maketables.py} and \texttt{bounds.py}, (3) rerun \texttt{grid.cpp}, and (4) redo the profile series. The perturbation route of Theorem~\ref{thm:pert} avoids steps (2)--(4) for nearby files but needs bounds on changes of interior geometry and its derivatives, which can be obtained from coefficient differences as described in Section~\ref{sec:pert}. The axis diagnostic of Section~\ref{sec:diagnostic} needs only the file.
+
+\section{Limitations}\label{sec:limits}
+\begin{itemize}
+\item One file at one resolution is treated; no convergence study is made.
+\item The certified object is the continuum reconstruction~\eqref{eq:field}--\eqref{eq:iota}. DESC's own floating-point evaluation uses quadrature for the averages in~\eqref{eq:iota}; that difference is not bounded here.
+\item The existence content of Part~I comes from the known analytic solution. No existence theorem for a prescribed wall with free interior, or for perturbed coils, is proved.
+\item Field bounds are in sup norm and say nothing about islands or field-line topology near rational surfaces; nothing is said about stability, transport or reactor design.
+\item Theorem~\ref{thm:obs} concerns exact numbers; its robustness margin is $10^{-6}$~m per local Taylor coefficient, and the relative defect of the computed surfaces in the axis identity is at most $0.25\%$.
+\item The Lean files formalise only supporting steps: the one-variable sampling lemma with Bernstein's inequality assumed, the field-error triangle inequality with the exact reference assumed, and the final linear-algebra and Grönwall step of Lemma~\ref{lem:flat}. Lemma~\ref{lem:AX}, Proposition~\ref{prop:H1}, the witness and all numerical bounds are not formalised.
+\end{itemize}
+
+\section*{Summary in plain English}
+A computer program called DESC calculated the magnetic field of a twisted fusion-device configuration for which, unusually, the exact answer is also known. We proved, with arithmetic that cannot round in the wrong direction, that the computed field and surfaces lie within a twentieth of a millimetre and a fifth of a millitesla of the exact ones everywhere inside the device, including at its very centre, and we gave formulas for how much those guarantees degrade when the inputs change. We then asked a sharper question: could some exact equilibrium have \emph{exactly} the computed surfaces? The answer is no, unless the magnetic field vanishes near the centre line. That ``no'' is delicate: the computed surfaces miss the relevant balance condition by at most a quarter of a percent, and the proof of the obstruction survives changes of a micrometre in the surfaces' local shape coefficients but, with our method, not changes of ten micrometres. A short script lets anyone measure the same near-compatibility for other DESC outputs.
+
+\section*{Reproducibility, verification status and licences}
+The package contains every 64-bit numeric dataset of the archived DESC file as a text export (\texttt{data/desc-h5-dump.json}, upstream MIT licence), a script (\texttt{code/desc\_data.py}) that regenerates the export from the upstream file and checks it value by value, bit for bit, all programs and their recorded outputs. \texttt{code/replay.sh} reruns every computer-assisted step and compares the eight outputs byte for byte with the recorded ones; with one thread, reading the text export and including the floating-point checks, it took 3~min~49~s on a 2026 Apple-silicon laptop, and all eight outputs matched. \texttt{code/ax\_independent.py} (positive control, 71~s) and \texttt{code/ax\_columns.py} (diagnostic, under 1~s) are floating-point checks. The research was carried out with AI assistance and checked internally, including an independent reimplementation of the axis functions and an adversarial audit of both main theorems. It has not been peer reviewed. The Lean~4 files in \texttt{lean/} cover only the supporting steps listed in Section~\ref{sec:limits}; their kernel log was produced when they were written and was not rerun for this version. Text is released under CC0-1.0, original code under the MIT licence; the data file keeps its upstream MIT licence.
+
+\begin{thebibliography}{99}\small
+\bibitem{bruno1996} O.~P. Bruno and P.~Laurence, Existence of three-dimensional toroidal MHD equilibria with nonconstant pressure, \emph{Comm. Pure Appl. Math.} 49 (1996) 717--764. doi:\href{https://doi.org/10.1002/(SICI)1097-0312(199607)49:7<717::AID-CPA3>3.0.CO;2-C}{10.1002/(SICI)1097-0312(199607)49:7$<$717::AID-CPA3$>$3.0.CO;2-C}.
+\bibitem{burby2020} J.~W. Burby, N.~Kallinikos and R.~S. MacKay, Generalized Grad--Shafranov equation for non-axisymmetric MHD equilibria, \emph{Phys. Plasmas} 27 (2020) 102504. doi:\href{https://doi.org/10.1063/5.0015420}{10.1063/5.0015420}.
+\bibitem{cardona2024} R.~Cardona, N.~Duignan and D.~Perrella, Asymmetry of MHD equilibria for generic adapted metrics, \emph{Arch. Ration. Mech. Anal.} 249 (2024). doi:\href{https://doi.org/10.1007/s00205-024-02075-8}{10.1007/s00205-024-02075-8}.
+\bibitem{conlin2023} R.~Conlin, D.~W. Dudt, D.~Panici and E.~Kolemen, The DESC stellarator code suite. Part 2. Perturbation and continuation methods, \emph{J. Plasma Phys.} 89 (2023) 955890305. doi:\href{https://doi.org/10.1017/S0022377823000399}{10.1017/S0022377823000399}.
+\bibitem{constantin2021cmp} P.~Constantin, T.~D. Drivas and D.~Ginsberg, Flexibility and rigidity in steady fluid motion, \emph{Comm. Math. Phys.} 385 (2021) 521--563. doi:\href{https://doi.org/10.1007/s00220-021-04048-4}{10.1007/s00220-021-04048-4}.
+\bibitem{constantin2021jpp} P.~Constantin, T.~D. Drivas and D.~Ginsberg, On quasisymmetric plasma equilibria sustained by small force, \emph{J. Plasma Phys.} 87 (2021) 905870111. doi:\href{https://doi.org/10.1017/S0022377820001610}{10.1017/S0022377820001610}.
+\bibitem{descsrc} DESC source code, version 0.17.3, files \texttt{desc/compute/\_field.py}, \texttt{\_profiles.py} and \texttt{desc/basis.py}, \url{https://github.com/PlasmaControl/DESC/tree/v0.17.3}.
+\bibitem{dewar1998} R.~L. Dewar and S.~R. Hudson, Stellarator symmetry, \emph{Physica D} 112 (1998) 275--280. doi:\href{https://doi.org/10.1016/S0167-2789(97)00216-9}{10.1016/S0167-2789(97)00216-9}.
+\bibitem{dudt2020} D.~W. Dudt and E.~Kolemen, DESC: A stellarator equilibrium solver, \emph{Phys. Plasmas} 27 (2020) 102513. doi:\href{https://doi.org/10.1063/5.0020743}{10.1063/5.0020743}.
+\bibitem{dudt2023} D.~W. Dudt, R.~Conlin, D.~Panici and E.~Kolemen, The DESC stellarator code suite Part 3: Quasi-symmetry optimization, \emph{J. Plasma Phys.} 89 (2023) 955890201. doi:\href{https://doi.org/10.1017/S0022377823000235}{10.1017/S0022377823000235}.
+\bibitem{enciso2023} A.~Enciso, A.~Luque and D.~Peralta-Salas, MHD equilibria with nonconstant pressure in nondegenerate toroidal domains, \emph{J. Eur. Math. Soc.} (2023). doi:\href{https://doi.org/10.4171/JEMS/1410}{10.4171/JEMS/1410}.
+\bibitem{garren1991a} D.~A. Garren and A.~H. Boozer, Magnetic field strength of toroidal plasma equilibria, \emph{Phys. Fluids B} 3 (1991) 2805--2821. doi:\href{https://doi.org/10.1063/1.859915}{10.1063/1.859915}.
+\bibitem{garren1991b} D.~A. Garren and A.~H. Boozer, Existence of quasihelically symmetric stellarators, \emph{Phys. Fluids B} 3 (1991) 2822--2834. doi:\href{https://doi.org/10.1063/1.859916}{10.1063/1.859916}.
+\bibitem{gomezserrano2019} J.~Gómez-Serrano, Computer-assisted proofs in PDE: a survey, \emph{SeMA J.} 76 (2019) 459--484. doi:\href{https://doi.org/10.1007/s40324-019-00186-x}{10.1007/s40324-019-00186-x}.
+\bibitem{grad1967} H.~Grad, Toroidal containment of a plasma, \emph{Phys. Fluids} 10 (1967) 137--154. doi:\href{https://doi.org/10.1063/1.1761965}{10.1063/1.1761965}.
+\bibitem{helander2014} P.~Helander, Theory of plasma confinement in non-axisymmetric magnetic fields, \emph{Rep. Prog. Phys.} 77 (2014) 087001. doi:\href{https://doi.org/10.1088/0034-4885/77/8/087001}{10.1088/0034-4885/77/8/087001}.
+\bibitem{hirshman1983} S.~P. Hirshman and J.~C. Whitson, Steepest-descent moment method for three-dimensional magnetohydrodynamic equilibria, \emph{Phys. Fluids} 26 (1983) 3553--3568. doi:\href{https://doi.org/10.1063/1.864116}{10.1063/1.864116}.
+\bibitem{hirshman1986} S.~P. Hirshman, W.~I. van Rij and P.~Merkel, Three-dimensional free boundary calculations using a spectral Green's function method, \emph{Comput. Phys. Commun.} 43 (1986) 143--155. doi:\href{https://doi.org/10.1016/0010-4655(86)90058-5}{10.1016/0010-4655(86)90058-5}.
+\bibitem{hudson2012} S.~R. Hudson, R.~L. Dewar, G.~Dennis, M.~J. Hole, M.~McGann, G.~von Nessi and S.~Lazerson, Computation of multi-region relaxed magnetohydrodynamic equilibria, \emph{Phys. Plasmas} 19 (2012) 112502. doi:\href{https://doi.org/10.1063/1.4765691}{10.1063/1.4765691}.
+\bibitem{issan2026} O.~Issan, J.~Citrin, M.~Landreman and B.~Tracey, Analytic non-axisymmetric 3D MHD equilibria without stellarator symmetry, arXiv:2610.07304v2 (2026), Appendix~B. doi:\href{https://doi.org/10.48550/arXiv.2610.07304}{10.48550/arXiv.2610.07304}.
+\bibitem{kruskal1958} M.~D. Kruskal and R.~M. Kulsrud, Equilibrium of a magnetically confined plasma in a toroid, \emph{Phys. Fluids} 1 (1958) 265--274. doi:\href{https://doi.org/10.1063/1.1705884}{10.1063/1.1705884}.
+\bibitem{landreman2018} M.~Landreman and W.~Sengupta, Direct construction of optimized stellarator shapes. Part 1. Theory in cylindrical coordinates, \emph{J. Plasma Phys.} 84 (2018) 905840616. doi:\href{https://doi.org/10.1017/S0022377818001289}{10.1017/S0022377818001289}.
+\bibitem{landreman2019} M.~Landreman and W.~Sengupta, Constructing stellarators with quasisymmetry to high order, \emph{J. Plasma Phys.} 85 (2019) 815850601. doi:\href{https://doi.org/10.1017/S0022377819000783}{10.1017/S0022377819000783}.
+\bibitem{landreman2026} M.~Landreman, Analytic toroidal 3D MHD equilibria and steady Euler flows with invariant surfaces, arXiv:2609.26742v2 (2026), \S3 and Fig.~2. doi:\href{https://doi.org/10.48550/arXiv.2609.26742}{10.48550/arXiv.2609.26742}.
+\bibitem{landremanrepo} M.~Landreman, \texttt{analytic\_3d\_equilibria}, revision \texttt{c97fbcd}, file \texttt{sheared\_iota/20260912-02\_analytic\_3D\_equilibrium\_with\_sheared\_iota\_desc.h5} and its generation script, \url{https://github.com/landreman/analytic_3d_equilibria/tree/c97fbcdd879206e0cfee6ad6e885ae0b13e215e8/sheared_iota}.
+\bibitem{lortz1970} D.~Lortz, Über die Existenz toroidaler magnetohydrostatischer Gleichgewichte ohne Rotationstransformation, \emph{Z. Angew. Math. Phys.} 21 (1970) 196--211. doi:\href{https://doi.org/10.1007/BF01590644}{10.1007/BF01590644}.
+\bibitem{lortz1976} D.~Lortz and J.~Nührenberg, Equilibrium and stability of a three-dimensional toroidal MHD configuration near its magnetic axis, \emph{Z. Naturforsch. A} 31 (1976) 1277--1288. doi:\href{https://doi.org/10.1515/zna-1976-1102}{10.1515/zna-1976-1102}.
+\bibitem{mercier1964} C.~Mercier, Equilibrium and stability of a toroidal magnetohydrodynamic system in the neighbourhood of a magnetic axis, \emph{Nucl. Fusion} 4 (1964) 213--226. doi:\href{https://doi.org/10.1088/0029-5515/4/3/008}{10.1088/0029-5515/4/3/008}.
+\bibitem{stellarocq} C.~C. Norton, Stellarocq, manuscript at revision \texttt{78129d9}, \url{https://github.com/CharlesCNorton/stellarocq/blob/78129d96bcf2076af5dd75ce0eee1c7fd2779065/paper/stellarocq.tex}.
+\bibitem{panici2023} D.~Panici, R.~Conlin, D.~W. Dudt, K.~Unalmis and E.~Kolemen, The DESC stellarator code suite. Part 1. Quick and accurate equilibria computations, \emph{J. Plasma Phys.} 89 (2023) 955890303. doi:\href{https://doi.org/10.1017/S0022377823000272}{10.1017/S0022377823000272}.
+\bibitem{panici2025} D.~Panici, E.~Rodr\'iguez, R.~Conlin, D.~W. Dudt and E.~Kolemen, Extending near-axis equilibria in DESC, \emph{J. Plasma Phys.} 91 (2025). doi:\href{https://doi.org/10.1017/S0022377825100901}{10.1017/S0022377825100901}.
+\bibitem{rodriguez2021} E.~Rodr\'iguez and A.~Bhattacharjee, Solving the problem of overdetermination of quasisymmetric equilibrium solutions by near-axis expansions. I. Generalized force balance, \emph{Phys. Plasmas} 28 (2021) 012508. doi:\href{https://doi.org/10.1063/5.0027574}{10.1063/5.0027574}.
+\bibitem{satoabe2026} N.~Sato and K.~Abe, Admissible invariant-torus foliations for steady Euler flows, arXiv:2608.11547v1 (2026), Theorems~1.7--1.9. doi:\href{https://doi.org/10.48550/arXiv.2608.11547}{10.48550/arXiv.2608.11547}.
+\bibitem{sengupta2024} W.~Sengupta, E.~Rodr\'iguez, R.~Jorge, M.~Landreman and A.~Bhattacharjee, Stellarator equilibrium axis-expansion to all orders in distance from the axis for arbitrary plasma beta, \emph{J. Plasma Phys.} 90 (2024) 905900407. doi:\href{https://doi.org/10.1017/S002237782400076X}{10.1017/S002237782400076X}.
+\bibitem{weitzner2014} H.~Weitzner, Ideal magnetohydrodynamic equilibrium in a non-symmetric topological torus, \emph{Phys. Plasmas} 21 (2014) 022515. doi:\href{https://doi.org/10.1063/1.4867184}{10.1063/1.4867184}.
+\bibitem{zygmund2002} A.~Zygmund, \emph{Trigonometric Series}, 3rd ed., Cambridge University Press (2003). doi:\href{https://doi.org/10.1017/CBO9781316036587}{10.1017/CBO9781316036587}.
+\end{thebibliography}
+\end{document}
